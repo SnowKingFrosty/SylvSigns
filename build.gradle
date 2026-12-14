@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.sylvsigns'
+version = '1.0.0'
+description = 'A PaperMC plugin for creating styled signs'
+java.sourceCompatibility = JavaVersion.VERSION_21
+
+repositories {
+    mavenCentral()
+    maven {
+        name = "papermc-repo"
+        url = "https://repo.papermc.io/repository/maven-public/"
+    }
+    maven {
+        name = "sonatype"
+        url = "https://oss.sonatype.org/content/groups/public/"
+    }
+}
+
+dependencies {
+    compileOnly("io.papermc.paper:paper-api:1.20.4-R0.1-SNAPSHOT")
+}
+
+def targetJavaVersion = 21
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+}
+
+tasks.withType(JavaCompile).configureEach { task ->
+    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
+        task.options.release = targetJavaVersion
+    }
+}
+
+processResources {
+    def props = [version: version]
+    filteringCharset 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand props
+    }
+}
+
+jar {
+    archiveFileName = 'SylvSigns.jar'
+}
+

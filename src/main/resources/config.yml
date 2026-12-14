@@ -1,0 +1,40 @@
+# SylvSigns Configuration File
+
+# Settings for sign styling
+signs:
+  # Font settings
+  font: "Bahnschrift"
+  
+  # Text color (white for both styles)
+  text-color: "FFFFFF"
+  
+  # Bold text
+  bold: true
+  
+  # SNR Style (Blue background)
+  snr:
+    background-color: "0066FF"
+    style-name: "SNR"
+  
+  # Metro Style (Black background)
+  metro:
+    background-color: "000000"
+    style-name: "Metro"
+
+# Logo settings
+logo:
+  # Path to logo image (place logo.png in the plugin's data folder)
+  image: "logo.png"
+  
+  # Logo circle background color (white)
+  circle-color: "FFFFFF"
+  
+  # Logo size (in pixels)
+  size: 32
+
+# Message settings
+messages:
+  sign-created: "&aSign created successfully!"
+  invalid-style: "&cInvalid style! Use 'snr' or 'metro'."
+  missing-logo: "&eWarning: logo.png not found in plugin folder."
+  invalid-syntax: "&cUsage: /sylvboard create <name> <text> <snr|metro>"
