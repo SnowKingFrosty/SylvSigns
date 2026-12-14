@@ -179,7 +179,7 @@ public class SylvBoardCommand implements CommandExecutor {
             height = Integer.parseInt(args[4]);
 
             if (width < 1 || height < 1 || width > 500 || height > 500) {
-                player.sendMessage("§cWidth and height must be between 1 and 500!");
+                player.sendMessage("§cWidth and height must be between 1 and 500 blocks!");
                 return true;
             }
         } catch (NumberFormatException e) {
