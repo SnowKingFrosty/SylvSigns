@@ -375,7 +375,7 @@ public class WayfindingMapEditor extends MapRenderer {
                 drawExit(g2d, x, y, element.getData(), element.equals(selectedElement), element.getScale());
                 break;
             case PLATFORM:
-                drawPlatform(g2d, x, y, element.getData(), element.equals(selectedElement), element.getScale());
+                drawPlatform(g2d, x, y, element.getPlatformName(), element.equals(selectedElement), element.getScale());
                 break;
         }
     }

@@ -483,13 +483,46 @@ public class WayfindingMapEditorListener implements Listener {
                     break;
                     
                 case "PLATFORM_NAME":
-                    WayfindingElement platform = new WayfindingElement(WayfindingElement.ElementType.PLATFORM, 50, 50);
-                    platform.setData(input);
-                    session.board.addElement(platform);
-                    plugin.getWayfindingManager().saveBoard(session.board);
-                    player.sendMessage("§aPlatform '" + input + "' added");
-                    session.pendingInput = null;
-                    session.mapEditor.invalidateCache();
+                    // Store platform name and ask for destination
+                    anvilInputType.put(playerId, "PLATFORM_DESTINATION");
+                    player.sendMessage("§eEnter destination (or leave empty to skip):");
+                    
+                    // Open another anvil for destination
+                    Inventory anvilInventory = Bukkit.createInventory(null, 9, "§eDestination");
+                    ItemStack destItem = new ItemStack(Material.PAPER);
+                    ItemMeta destMeta = destItem.getItemMeta();
+                    if (destMeta != null) {
+                        destMeta.setDisplayName("Destination");
+                        destItem.setItemMeta(destMeta);
+                    }
+                    anvilInventory.setItem(0, destItem);
+                    
+                    // Store the platform name for use later
+                    session.pendingInput = "PLATFORM_DEST_" + input;
+                    player.openInventory(anvilInventory);
+                    break;
+                    
+                case "PLATFORM_DESTINATION":
+                    // Extract the platform name from pending input
+                    if (session.pendingInput != null && session.pendingInput.startsWith("PLATFORM_DEST_")) {
+                        String platformName = session.pendingInput.substring("PLATFORM_DEST_".length());
+                        WayfindingElement platform = new WayfindingElement(WayfindingElement.ElementType.PLATFORM, 50, 50);
+                        
+                        // Combine platform name and destination with separator (empty string if no destination)
+                        String platformData = input.isEmpty() ? platformName : platformName + "|" + input;
+                        platform.setData(platformData);
+                        
+                        session.board.addElement(platform);
+                        plugin.getWayfindingManager().saveBoard(session.board);
+                        
+                        String message = input.isEmpty() ? 
+                            "§aPlatform '" + platformName + "' added" :
+                            "§aPlatform '" + platformName + "' → '" + input + "' added";
+                        player.sendMessage(message);
+                        
+                        session.pendingInput = null;
+                        session.mapEditor.invalidateCache();
+                    }
                     break;
             }
         }

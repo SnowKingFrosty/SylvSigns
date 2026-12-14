@@ -178,9 +178,22 @@ public class WayfindingElement {
             case EXIT:
                 return "Exit #" + data;
             case PLATFORM:
-                return "Platform: " + data;
+                return "Platform: " + getPlatformName();
             default:
                 return "Unknown";
         }
+    }
+
+    // Platform-specific helper methods
+    public String getPlatformName() {
+        if (data.isEmpty()) return "";
+        int sepIndex = data.indexOf('|');
+        return sepIndex >= 0 ? data.substring(0, sepIndex) : data;
+    }
+
+    public String getPlatformDestination() {
+        if (data.isEmpty()) return "";
+        int sepIndex = data.indexOf('|');
+        return sepIndex >= 0 ? data.substring(sepIndex + 1) : "";
     }
 }
