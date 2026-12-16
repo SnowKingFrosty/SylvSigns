@@ -287,7 +287,7 @@ Shows all created wayfinding boards with their dimensions and element counts.
 
 Scrolling ad boards cycle through images placed in the plugin's `ads/` folder (created on server start).
 
-- `/sylvboard adboard create <id> <width> <height>` - creates a board and gives you its map tiles (max 64 maps total). Place them row by row. A freshly placed board is blank until you add images.
+- `/sylvboard adboard create <id> <width> <height>` - creates a board and gives you its map tiles (max 64 maps total). Place them row by row. You also receive the board's editor map right away; a freshly placed board is blank until you add images with it.
 - `/sylvboard adboard editor [id]` - gives you a map-based editor. While you hold it you stay in place and your movement keys drive the menu:
   - **W / S** move the cursor, **Space** (jump) selects, **Shift** (sneak) goes back or closes the editor, **A / D** change the highlighted slide's time by ±1s (or page through the image list).
   - Add an image from `ads/`, adjust each slide's display time, reorder/remove slides, toggle glowing (glow item frames).

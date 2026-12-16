@@ -193,9 +193,11 @@ public class SylvBoardCommand implements CommandExecutor {
                 }
                 var board = manager.createBoard(id, width, height);
                 manager.createTileItems(board).forEach(item -> giveItem(player, item));
+                giveItem(player, manager.createEditorItem(board));
                 player.sendMessage("§a✓ Ad board '" + id + "' created (" + width + "x" + height + ")!");
                 player.sendMessage("§eRight-click blocks to place the maps (left-to-right, top-to-bottom).");
-                player.sendMessage("§eAdd images to the plugin's 'ads' folder, then use /sylvboard adboard editor " + id);
+                player.sendMessage("§eThe board starts blank. Add images to the plugin's 'ads' folder, then hold the editor map you were given.");
+                player.sendMessage(com.sylvsigns.listeners.AdBoardListener.EDITOR_HINT);
             }
             case "editor" -> {
                 com.sylvsigns.adboard.AdBoard board;
