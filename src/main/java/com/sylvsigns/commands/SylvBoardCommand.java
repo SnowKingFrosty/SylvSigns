@@ -51,6 +51,8 @@ public class SylvBoardCommand implements CommandExecutor {
             return handleGet(player, args);
         } else if (subCommand.equalsIgnoreCase("wayfind")) {
             return handleWayfind(player, args);
+        } else if (subCommand.equalsIgnoreCase("adboard")) {
+            return handleAdBoard(player, args);
         } else if (subCommand.equalsIgnoreCase("cycle")) {
             return handleCycle(player, args);
         } else if (subCommand.equalsIgnoreCase("logo")) {
@@ -58,7 +60,7 @@ public class SylvBoardCommand implements CommandExecutor {
         } else if (subCommand.equalsIgnoreCase("arrow")) {
             return handleArrow(player, args);
         } else {
-            player.sendMessage("§cUnknown subcommand! Use 'create', 'get', 'wayfind', 'cycle', 'logo', or 'arrow'.");
+            player.sendMessage("§cUnknown subcommand! Use 'create', 'get', 'wayfind', 'adboard', 'cycle', 'logo', or 'arrow'.");
             return true;
         }
     }
@@ -70,6 +72,10 @@ public class SylvBoardCommand implements CommandExecutor {
         player.sendMessage("§e/sylvboard wayfind create <name> <width> <height>");
         player.sendMessage("§e/sylvboard wayfind select <name>");
         player.sendMessage("§e/sylvboard wayfind list");
+        player.sendMessage("§e/sylvboard adboard create <id> <width> <height>");
+        player.sendMessage("§e/sylvboard adboard editor [id]");
+        player.sendMessage("§e/sylvboard adboard get <id>");
+        player.sendMessage("§e/sylvboard adboard list");
     }
 
     private boolean handleCreate(Player player, String[] args) {
@@ -143,6 +149,98 @@ public class SylvBoardCommand implements CommandExecutor {
         }
 
         return true;
+    }
+
+    private boolean handleAdBoard(Player player, String[] args) {
+        String usage = "§cUsage: /sylvboard adboard <create|editor|get|list>";
+        if (args.length < 2) {
+            player.sendMessage(usage);
+            return true;
+        }
+        var manager = plugin.getAdBoardManager();
+        switch (args[1].toLowerCase()) {
+            case "create" -> {
+                if (args.length < 5) {
+                    player.sendMessage("§cUsage: /sylvboard adboard create <id> <width> <height>");
+                    return true;
+                }
+                String id = args[2];
+                if (!com.sylvsigns.adboard.AdBoardManager.isValidId(id)) {
+                    player.sendMessage("§cId may only contain letters, numbers, '_' and '-' (max 32).");
+                    return true;
+                }
+                if (manager.getBoard(id) != null) {
+                    player.sendMessage("§cAd board '" + id + "' already exists!");
+                    return true;
+                }
+                int width, height;
+                try {
+                    width = Integer.parseInt(args[3]);
+                    height = Integer.parseInt(args[4]);
+                } catch (NumberFormatException e) {
+                    player.sendMessage("§cWidth and height must be numbers!");
+                    return true;
+                }
+                int max = com.sylvsigns.adboard.AdBoardManager.MAX_DIMENSION;
+                if (width < 1 || height < 1 || width > max || height > max) {
+                    player.sendMessage("§cWidth and height must be between 1 and " + max + " blocks!");
+                    return true;
+                }
+                if (width * height > com.sylvsigns.adboard.AdBoardManager.MAX_TILES) {
+                    player.sendMessage("§cAd boards are limited to "
+                            + com.sylvsigns.adboard.AdBoardManager.MAX_TILES + " maps in total.");
+                    return true;
+                }
+                var board = manager.createBoard(id, width, height);
+                manager.createTileItems(board).forEach(item -> giveItem(player, item));
+                player.sendMessage("§a✓ Ad board '" + id + "' created (" + width + "x" + height + ")!");
+                player.sendMessage("§eRight-click blocks to place the maps (left-to-right, top-to-bottom).");
+                player.sendMessage("§eAdd images to the plugin's 'ads' folder, then use /sylvboard adboard editor " + id);
+            }
+            case "editor" -> {
+                com.sylvsigns.adboard.AdBoard board;
+                if (args.length >= 3) {
+                    board = manager.getBoard(args[2]);
+                } else if (manager.getAllBoards().size() == 1) {
+                    board = manager.getAllBoards().iterator().next();
+                } else {
+                    player.sendMessage("§cUsage: /sylvboard adboard editor <id>");
+                    return true;
+                }
+                if (board == null) {
+                    player.sendMessage("§cAd board not found!");
+                    return true;
+                }
+                giveItem(player, manager.createEditorItem(board));
+                player.sendMessage("§aEditor map given. Hold it: left-click moves down (sneak = up), right-click selects.");
+            }
+            case "get" -> {
+                if (args.length < 3 || manager.getBoard(args[2]) == null) {
+                    player.sendMessage("§cUsage: /sylvboard adboard get <id> (board must exist)");
+                    return true;
+                }
+                manager.createTileItems(manager.getBoard(args[2])).forEach(item -> giveItem(player, item));
+                player.sendMessage("§a✓ Received the maps for '" + args[2] + "'.");
+            }
+            case "list" -> {
+                if (manager.getAllBoards().isEmpty()) {
+                    player.sendMessage("§cNo ad boards found!");
+                    return true;
+                }
+                player.sendMessage("§a=== Ad Boards ===");
+                for (var b : manager.getAllBoards()) {
+                    player.sendMessage("§e" + b.getId() + " §7(" + b.getWidth() + "x" + b.getHeight() + ") §8- "
+                            + b.getSlides().size() + " slides, glow " + (b.isGlowing() ? "on" : "off"));
+                }
+            }
+            default -> player.sendMessage(usage);
+        }
+        return true;
+    }
+
+    private void giveItem(Player player, ItemStack item) {
+        player.getInventory().addItem(item).values()
+                .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
     }
 
     private boolean handleWayfind(Player player, String[] args) {

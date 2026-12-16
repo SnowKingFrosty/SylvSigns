@@ -1,5 +1,7 @@
 package com.sylvsigns;
 
+import com.sylvsigns.adboard.AdBoardManager;
+import com.sylvsigns.listeners.AdBoardListener;
 import com.sylvsigns.commands.SylvBoardCommand;
 import com.sylvsigns.listeners.MapPlacementListener;
 import com.sylvsigns.listeners.WayfindingMapEditorListener;
@@ -13,6 +15,7 @@ public class SylvSigns extends JavaPlugin {
     private static SylvSigns instance;
     private WayfindingManager wayfindingManager;
     private WayfindingMapEditorListener editorListener;
+    private AdBoardManager adBoardManager;
 
     @Override
     public void onEnable() {
@@ -29,6 +32,12 @@ public class SylvSigns extends JavaPlugin {
             logosFolder.mkdirs();
         }
         
+        // Create ads folder where users drop images for ad boards
+        File adsFolder = new File(getDataFolder(), "ads");
+        if (!adsFolder.exists()) {
+            adsFolder.mkdirs();
+        }
+
         // Save default config
         saveDefaultConfig();
         
@@ -36,14 +45,20 @@ public class SylvSigns extends JavaPlugin {
         wayfindingManager = new WayfindingManager(this);
         editorListener = new WayfindingMapEditorListener(this);
         
+        adBoardManager = new AdBoardManager(this);
+        // Run next tick so all worlds and maps are available
+        getServer().getScheduler().runTask(this, adBoardManager::loadAll);
+
         // Register commands
         getCommand("sylvboard").setExecutor(new SylvBoardCommand(this));
         
         // Register event listeners
         getServer().getPluginManager().registerEvents(new MapPlacementListener(this), this);
         getServer().getPluginManager().registerEvents(editorListener, this);
+        getServer().getPluginManager().registerEvents(new AdBoardListener(this), this);
         
         getLogger().info("§a✓ SylvSigns plugin enabled!");
+        getLogger().info("§ePlace ad images in: " + adsFolder.getAbsolutePath());
         getLogger().info("§ePlace your logo.png in: " + logosFolder.getAbsolutePath());
     }
 
@@ -58,6 +73,10 @@ public class SylvSigns extends JavaPlugin {
 
     public WayfindingManager getWayfindingManager() {
         return wayfindingManager;
+    }
+
+    public AdBoardManager getAdBoardManager() {
+        return adBoardManager;
     }
 
     public WayfindingMapEditorListener getEditorListener() {

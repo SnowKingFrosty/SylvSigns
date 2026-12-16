@@ -283,6 +283,15 @@ Shows all created wayfinding boards with their dimensions and element counts.
 
 - `sylvsigns.create` - Required to use the `/sylvboard` command (default: op only)
 
+## Ad Boards
+
+Scrolling ad boards cycle through images placed in the plugin's `ads/` folder (created on server start).
+
+- `/sylvboard adboard create <id> <width> <height>` - creates a board and gives you its map tiles (max 64 maps total). Place them row by row.
+- `/sylvboard adboard editor [id]` - gives you a map-based editor. Hold it: left-click moves the cursor down (sneak = up), right-click selects.
+  - Add an image from `ads/`, adjust each slide's display time, reorder/remove slides, toggle glowing (glow item frames).
+- `/sylvboard adboard get <id>` - re-obtain the tile maps. `/sylvboard adboard list` - list boards.
+
 ## Configuration
 
 Edit `plugins/SylvSigns/config.yml` to customize:

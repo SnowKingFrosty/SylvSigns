@@ -43,6 +43,11 @@ public class MapPlacementListener implements Listener {
             return;
         }
 
+        // Ad board maps are handled by AdBoardListener
+        if (plugin.getAdBoardManager().isAdMap(mapMeta.getMapView())) {
+            return;
+        }
+
         event.setCancelled(true);
 
         Block clickedBlock = event.getClickedBlock();
