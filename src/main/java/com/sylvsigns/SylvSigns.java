@@ -47,7 +47,10 @@ public class SylvSigns extends JavaPlugin {
         
         adBoardManager = new AdBoardManager(this);
         // Run next tick so all worlds and maps are available
-        getServer().getScheduler().runTask(this, adBoardManager::loadAll);
+        getServer().getScheduler().runTask(this, () -> {
+            adBoardManager.loadAll();
+            adBoardManager.startTicker();
+        });
 
         // Register commands
         getCommand("sylvboard").setExecutor(new SylvBoardCommand(this));

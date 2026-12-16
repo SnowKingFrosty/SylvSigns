@@ -2,6 +2,7 @@ package com.sylvsigns.adboard;
 
 import com.sylvsigns.SylvSigns;
 import com.sylvsigns.utils.ImageUtils;
+import org.bukkit.map.MapPalette;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -11,109 +12,148 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-/** Produces the full-board scrolling frame shared by every tile renderer of a board. */
+/**
+ * Runs the slideshow of one ad board and produces the full-board frame (in map palette bytes) shared by
+ * every tile renderer. {@link #tick(long)} advances the show: each slide is held for the number of seconds
+ * set in the editor, then slides out to the left while the next one scrolls in.
+ */
 public class AdBoardRenderer {
     public static final int TILE = 128;
     private static final long TRANSITION_MS = 1500;
-    private static final long STEP_MS = 100;
+    @SuppressWarnings({"deprecation", "removal"})
+    private static final byte BLANK = MapPalette.matchColor(Color.BLACK);
 
     private final SylvSigns plugin;
     private final AdBoard board;
-    private final Map<String, BufferedImage> slideCache = new HashMap<>();
+    private final int width;
+    private final int height;
+    private final Map<String, byte[]> slideCache = new HashMap<>();
+
     private int cachedVersion = -1;
-    private long cachedKey = Long.MIN_VALUE;
-    private BufferedImage cachedFrame;
+    private int current = 0;
+    private int next = 0;
+    private boolean scrolling = false;
+    private long phaseStart = 0;
+    private long frameKey = Long.MIN_VALUE;
+    private byte[] frame;
 
     public AdBoardRenderer(SylvSigns plugin, AdBoard board) {
         this.plugin = plugin;
         this.board = board;
+        this.width = board.getWidth() * TILE;
+        this.height = board.getHeight() * TILE;
     }
 
     public AdBoard getBoard() {
         return board;
     }
 
-    public synchronized BufferedImage getFrame(long now) {
-        int w = board.getWidth() * TILE;
-        int h = board.getHeight() * TILE;
-        var slides = board.getSlides();
+    public int getStride() {
+        return width;
+    }
+
+    /** Advances the slideshow. Returns true when the visible frame changed and viewers need an update. */
+    public synchronized boolean tick(long now) {
+        List<AdSlide> slides = board.getSlides();
+        int count = slides.size();
 
         if (board.getVersion() != cachedVersion) {
-            slideCache.clear();
-            cachedFrame = null;
+            // Slides were edited: drop stale images and restart the hold timer on a valid slide.
             cachedVersion = board.getVersion();
+            slideCache.keySet().removeIf(file -> slides.stream().noneMatch(s -> s.getFile().equals(file)));
+            if (current >= count) {
+                current = 0;
+            }
+            scrolling = false;
+            next = current;
+            phaseStart = now;
+            frameKey = Long.MIN_VALUE;
         }
 
-        int count = slides.size();
-        int current = 0;
-        int next = 0;
-        double progress = 0;
-        long key;
-
+        int offset = 0;
         if (count > 1) {
-            long total = 0;
-            for (AdSlide s : slides) {
-                total += s.getSeconds() * 1000L + TRANSITION_MS;
-            }
-            long t = now % total;
-            for (int i = 0; i < count; i++) {
-                long hold = slides.get(i).getSeconds() * 1000L;
-                if (t < hold) {
-                    current = i;
-                    break;
+            if (!scrolling) {
+                if (now - phaseStart >= slides.get(current).getSeconds() * 1000L) {
+                    scrolling = true;
+                    next = (current + 1) % count;
+                    phaseStart = now;
                 }
-                t -= hold;
-                if (t < TRANSITION_MS) {
-                    current = i;
-                    next = (i + 1) % count;
-                    progress = (double) (t / STEP_MS * STEP_MS) / TRANSITION_MS;
-                    break;
+            }
+            if (scrolling) {
+                double progress = Math.min(1.0, (now - phaseStart) / (double) TRANSITION_MS);
+                if (progress >= 1.0) {
+                    current = next;
+                    scrolling = false;
+                    phaseStart = now;
+                } else {
+                    offset = (int) Math.round(ease(progress) * width);
                 }
-                t -= TRANSITION_MS;
-                current = (i + 1) % count;
             }
-            if (progress == 0) {
-                next = current;
-            }
-            key = ((long) current << 40) | ((long) next << 20) | (long) (progress * 1000);
         } else {
-            key = 0;
+            current = 0;
+            next = 0;
+            scrolling = false;
         }
 
-        if (cachedFrame != null && key == cachedKey) {
-            return cachedFrame;
+        long key = ((long) count << 48) | ((long) current << 32) | ((long) next << 16) | offset;
+        if (frame != null && key == frameKey) {
+            return false;
         }
+        frame = compose(slides, offset);
+        frameKey = key;
+        return true;
+    }
 
-        BufferedImage frame = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = frame.createGraphics();
-        if (count == 0) {
-            drawPlaceholder(g, w, h);
-        } else {
-            int offset = (int) Math.round(ease(progress) * w);
-            g.drawImage(slideImage(slides.get(current), w, h), -offset, 0, null);
-            if (offset > 0) {
-                g.drawImage(slideImage(slides.get(next), w, h), w - offset, 0, null);
-            }
+    /** The latest composed frame as map palette bytes, row-major with {@link #getStride()} bytes per row. */
+    public synchronized byte[] getFrame() {
+        if (frame == null) {
+            tick(System.currentTimeMillis());
         }
-        g.dispose();
-
-        cachedFrame = frame;
-        cachedKey = key;
         return frame;
+    }
+
+    /** Loads and converts every slide image ahead of time; safe to call off the main thread. */
+    public synchronized void prewarm() {
+        for (AdSlide slide : board.getSlides()) {
+            slideBytes(slide);
+        }
+    }
+
+    private byte[] compose(List<AdSlide> slides, int offset) {
+        byte[] out = new byte[width * height];
+        if (slides.isEmpty()) {
+            java.util.Arrays.fill(out, BLANK);
+            return out;
+        }
+        byte[] cur = slideBytes(slides.get(Math.min(current, slides.size() - 1)));
+        if (offset <= 0) {
+            System.arraycopy(cur, 0, out, 0, out.length);
+            return out;
+        }
+        byte[] nxt = slideBytes(slides.get(Math.min(next, slides.size() - 1)));
+        int remain = width - offset;
+        for (int y = 0; y < height; y++) {
+            int row = y * width;
+            System.arraycopy(cur, row + offset, out, row, remain);
+            System.arraycopy(nxt, row, out, row + remain, offset);
+        }
+        return out;
     }
 
     private static double ease(double p) {
         return p * p * (3 - 2 * p);
     }
 
-    private BufferedImage slideImage(AdSlide slide, int w, int h) {
-        BufferedImage cached = slideCache.get(slide.getFile());
+    @SuppressWarnings({"deprecation", "removal"})
+    private byte[] slideBytes(AdSlide slide) {
+        byte[] cached = slideCache.get(slide.getFile());
         if (cached != null) {
             return cached;
         }
-        BufferedImage canvas = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        BufferedImage canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = canvas.createGraphics();
         File file = new File(plugin.getAdBoardManager().getAdsFolder(), slide.getFile());
         try {
@@ -121,27 +161,26 @@ public class AdBoardRenderer {
             if (src == null) {
                 throw new IllegalStateException("unsupported image");
             }
-            BufferedImage scaled = ImageUtils.scaleImagePreserveAspect(src, w, h);
-            g.drawImage(scaled, (w - scaled.getWidth()) / 2, (h - scaled.getHeight()) / 2, null);
+            BufferedImage scaled = ImageUtils.scaleImagePreserveAspect(src, width, height);
+            g.setColor(Color.BLACK);
+            g.fillRect(0, 0, width, height);
+            g.drawImage(scaled, (width - scaled.getWidth()) / 2, (height - scaled.getHeight()) / 2, null);
         } catch (Exception e) {
-            drawMessage(g, w, h, "Missing: " + slide.getFile());
+            drawMessage(g, "Missing: " + slide.getFile());
         }
         g.dispose();
-        slideCache.put(slide.getFile(), canvas);
-        return canvas;
+        byte[] bytes = MapPalette.imageToBytes(canvas);
+        slideCache.put(slide.getFile(), bytes);
+        return bytes;
     }
 
-    private void drawPlaceholder(Graphics2D g, int w, int h) {
-        drawMessage(g, w, h, "No ads - use /sylvboard adboard editor");
-    }
-
-    private void drawMessage(Graphics2D g, int w, int h, String text) {
+    private void drawMessage(Graphics2D g, String text) {
         g.setColor(Color.BLACK);
-        g.fillRect(0, 0, w, h);
+        g.fillRect(0, 0, width, height);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
         g.setColor(Color.WHITE);
         FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, Math.max(2, (w - fm.stringWidth(text)) / 2), h / 2);
+        g.drawString(text, Math.max(2, (width - fm.stringWidth(text)) / 2), height / 2);
     }
 }

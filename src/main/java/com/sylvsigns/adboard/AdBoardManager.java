@@ -9,9 +9,11 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.GlowItemFrame;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapView;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,6 +22,8 @@ import java.util.*;
 public class AdBoardManager {
     public static final int MAX_DIMENSION = 500;
     public static final int MAX_TILES = 64;
+    /** Ticks between slideshow updates (2 ticks = 10 frames/second during transitions). */
+    private static final long TICK_INTERVAL = 2L;
     private static final Set<String> IMAGE_EXTENSIONS = Set.of(".png", ".jpg", ".jpeg", ".gif", ".bmp");
 
     private final SylvSigns plugin;
@@ -27,6 +31,7 @@ public class AdBoardManager {
     private final File dataFolder;
     private final Map<String, AdBoard> boards = new LinkedHashMap<>();
     private final Map<String, AdBoardRenderer> renderers = new HashMap<>();
+    private BukkitTask tickerTask;
 
     public AdBoardManager(SylvSigns plugin) {
         this.plugin = plugin;
@@ -197,6 +202,10 @@ public class AdBoardManager {
     }
 
     public void save(AdBoard board) {
+        AdBoardRenderer renderer = renderers.get(board.getId().toLowerCase(Locale.ROOT));
+        if (renderer != null) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, renderer::prewarm);
+        }
         YamlConfiguration yml = new YamlConfiguration();
         yml.set("id", board.getId());
         yml.set("width", board.getWidth());
@@ -219,6 +228,49 @@ public class AdBoardManager {
         } catch (IOException e) {
             plugin.getLogger().severe("Failed to save ad board " + board.getId() + ": " + e.getMessage());
         }
+    }
+
+    /**
+     * Starts the slideshow clock. Item frames only refresh their maps every 10 ticks on their own, so while a
+     * board is mid-transition the new frame is pushed directly to every player who can see one of its frames.
+     */
+    public void startTicker() {
+        if (tickerTask != null) {
+            return;
+        }
+        tickerTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickBoards, 1L, TICK_INTERVAL);
+    }
+
+    private void tickBoards() {
+        long now = System.currentTimeMillis();
+        for (AdBoardRenderer renderer : renderers.values()) {
+            if (!renderer.tick(now)) {
+                continue;
+            }
+            Set<Player> viewers = viewersOf(renderer.getBoard());
+            if (viewers.isEmpty()) {
+                continue;
+            }
+            for (int id : renderer.getBoard().getMapIds()) {
+                MapView view = Bukkit.getMap(id);
+                if (view == null) {
+                    continue;
+                }
+                for (Player player : viewers) {
+                    player.sendMap(view);
+                }
+            }
+        }
+    }
+
+    private Set<Player> viewersOf(AdBoard board) {
+        Set<Player> viewers = new HashSet<>();
+        for (UUID uuid : board.getFrames()) {
+            if (Bukkit.getEntity(uuid) instanceof ItemFrame frame) {
+                viewers.addAll(frame.getTrackedBy());
+            }
+        }
+        return viewers;
     }
 
     /** Loads boards and re-attaches renderers, which Bukkit does not persist across restarts. */

@@ -5,7 +5,7 @@ import org.bukkit.map.MapCanvas;
 import org.bukkit.map.MapRenderer;
 import org.bukkit.map.MapView;
 
-/** Draws one 128x128 tile of an ad board. */
+/** Draws one 128x128 tile of an ad board from the board's shared frame. */
 public class AdTileRenderer extends MapRenderer {
     private final AdBoardRenderer renderer;
     private final int tileX;
@@ -23,8 +23,14 @@ public class AdTileRenderer extends MapRenderer {
 
     @Override
     public void render(MapView map, MapCanvas canvas, Player player) {
-        var frame = renderer.getFrame(System.currentTimeMillis());
+        byte[] frame = renderer.getFrame();
         int t = AdBoardRenderer.TILE;
-        canvas.drawImage(0, 0, frame.getSubimage(tileX * t, tileY * t, t, t));
+        int stride = renderer.getStride();
+        for (int y = 0; y < t; y++) {
+            int base = (tileY * t + y) * stride + tileX * t;
+            for (int x = 0; x < t; x++) {
+                canvas.setPixel(x, y, frame[base + x]);
+            }
+        }
     }
 }
