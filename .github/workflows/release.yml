@@ -28,4 +28,5 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="v1.2.0"; fi
           gh release create "$TAG" build/libs/SylvSigns.jar --target "$GITHUB_SHA" --title "SylvSigns $TAG" \
-            --notes "Adds scrolling ad boards: /sylvboard adboard create|editor|get|list, plus an ads/ folder for images."
+            --notes "Adds scrolling ad boards: /sylvboard adboard create|editor|get|list, plus an ads/ folder for images. The ad board map editor is driven by W/S/A/D, Space and Shift." \
+            || gh release upload "$TAG" build/libs/SylvSigns.jar --clobber

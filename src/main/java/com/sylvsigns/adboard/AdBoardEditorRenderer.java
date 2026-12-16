@@ -14,7 +14,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Menu-driven map editor for an ad board. Input comes from clicks on the held map. */
+/** Menu-driven map editor for an ad board. Input comes from W/S/A/D, Space and Shift while the map is held. */
 public class AdBoardEditorRenderer extends MapRenderer {
     public enum Result { NONE, CLOSE }
 
@@ -75,6 +75,41 @@ public class AdBoardEditorRenderer extends MapRenderer {
     public void move(int delta) {
         int size = rows().size();
         cursor = ((cursor + delta) % size + size) % size;
+    }
+
+    /** Shift: leave the current sub-screen, or close the editor from the main screen. */
+    public Result back() {
+        status = "";
+        if (screen == Screen.MAIN) {
+            return Result.CLOSE;
+        }
+        backToMain();
+        return Result.NONE;
+    }
+
+    /** A/D: tweak the highlighted slide's time by one second, or page through the image list. */
+    public void adjust(int delta) {
+        status = "";
+        switch (screen) {
+            case MAIN -> {
+                if (cursor < board.getSlides().size()) {
+                    AdSlide s = board.getSlides().get(cursor);
+                    s.setSeconds(s.getSeconds() + delta);
+                    commit();
+                    status = "Slide " + (cursor + 1) + ": " + s.getSeconds() + "s";
+                }
+            }
+            case SLIDE -> {
+                AdSlide s = board.getSlides().get(editingSlide);
+                s.setSeconds(s.getSeconds() + delta);
+                commit();
+                status = "Time: " + s.getSeconds() + "s";
+            }
+            case PICK -> {
+                int size = rows().size();
+                cursor = Math.max(0, Math.min(size - 1, cursor + delta * ROWS));
+            }
+        }
     }
 
     public Result activate() {
@@ -194,8 +229,8 @@ public class AdBoardEditorRenderer extends MapRenderer {
         }
 
         g.setColor(new Color(150, 150, 150));
-        g.drawString(status.isEmpty() ? "L-click: down  Sneak+L: up" : status, 2, 119);
-        g.drawString("R-click: select", 2, 127);
+        g.drawString(status.isEmpty() ? "W/S: move  Space: select" : status, 2, 119);
+        g.drawString(screen == Screen.PICK ? "A/D: page  Shift: back" : "A/D: time  Shift: back", 2, 127);
         g.dispose();
         canvas.drawImage(0, 0, img);
     }

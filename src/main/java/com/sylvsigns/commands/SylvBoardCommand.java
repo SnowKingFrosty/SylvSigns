@@ -212,7 +212,8 @@ public class SylvBoardCommand implements CommandExecutor {
                     return true;
                 }
                 giveItem(player, manager.createEditorItem(board));
-                player.sendMessage("§aEditor map given. Hold it: left-click moves down (sneak = up), right-click selects.");
+                player.sendMessage("§aEditor map given. Hold it to navigate with your movement keys.");
+                player.sendMessage(com.sylvsigns.listeners.AdBoardListener.EDITOR_HINT);
             }
             case "get" -> {
                 if (args.length < 3 || manager.getBoard(args[2]) == null) {
