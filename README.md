@@ -1,6 +1,6 @@
 # SylvSigns - PaperMC Plugin
 
-A PaperMC plugin that creates beautiful multi-block styled signs with custom fonts, logos, and color themes. Features interactive map-based wayfinding boards with visual editing capabilities.
+A PaperMC plugin that creates beautiful multi-block styled signs with custom fonts, logos, and color themes. Features interactive map-based wayfinding boards with visual editing capabilities, and scrolling ad boards that cycle through your own images.
 
 ## Features
 
@@ -19,13 +19,15 @@ A PaperMC plugin that creates beautiful multi-block styled signs with custom fon
 - **Anvil GUI Input**: Intuitive anvil interface for entering exit numbers, street names, and platform information
 - **Property Editor**: Inline position (X/Y), depth (Z), and scale controls directly on the map editor
 - **Dynamic Grid System**: Interactive grid overlay for precise element placement
+- **Ad Boards**: Multi-map image boards of any size (up to 64 maps) that scroll through images from an `ads/` folder
+- **Ad Board Editor**: Held-map editor driven by real key presses (W/S/A/D, Space, Shift) to add images, set per-slide timing, reorder slides and toggle glow
 - **Configuration**: Fully customizable via `config.yml`
 
 ## Requirements
 
 - PaperMC 1.20.4 or higher
 - Java 21+
-- Gradle 9.0+ (for building)
+- Gradle 8.10+ (for building)
 
 ## Building
 
@@ -45,6 +47,7 @@ The compiled plugin will be output to `build/libs/SylvSigns.jar`.
    ```
 4. Place your custom logo image at `plugins/SylvSigns/logos/logo.png`
 5. Restart your server
+6. (Optional) Drop images for ad boards into `plugins/SylvSigns/ads/` (created on first start)
 
 ## Usage
 
@@ -279,21 +282,70 @@ The anvil GUI system provides an intuitive Minecraft-based interface for enterin
 
 Shows all created wayfinding boards with their dimensions and element counts.
 
+### Create an Ad Board
+
+```
+/sylvboard adboard create <id> <width> <height>
+```
+
+**Parameters**:
+- `<id>`: Board identifier (letters, numbers, `_` and `-`, max 32 characters)
+- `<width>`: Width of the board in blocks/maps
+- `<height>`: Height of the board in blocks/maps (width × height may not exceed 64 maps)
+
+**Examples**:
+```
+/sylvboard adboard create lobby 3 2
+/sylvboard adboard create billboard 8 4
+```
+
+You receive:
+- One **tile map** per block, named `AdBoard <id> [column,row]`
+- The board's **editor map** (`AdBoard Editor: <id>`)
+
+Place the tiles by right-clicking blocks, left-to-right then top-to-bottom. Each tile goes into an invisible item frame. A freshly placed board is **blank** until you add images with the editor.
+
+### Edit an Ad Board
+
+```
+/sylvboard adboard editor [id]
+```
+
+Gives you another editor map for the board (`id` may be omitted when only one board exists). The editor is a menu rendered on the map itself. **While you hold it you stay in place** and your movement keys drive the menu:
+
+| Key | Action |
+|---|---|
+| **W / S** | Move the cursor up / down |
+| **Space** (jump) | Select the highlighted row |
+| **Shift** (sneak) | Back to the main menu, or close the editor from the main menu |
+| **A / D** | −1s / +1s on the highlighted slide's display time (pages through the image list on the pick screen) |
+
+Switch to another hotbar slot to walk around again; right-click (select) and left-click (move down) also work as a fallback.
+
+**Main menu**:
+- One row per slide: `1. image.png (5s)` — select it to open the slide menu
+- **+ Add image** — pick any image from `plugins/SylvSigns/ads/` (`.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`); it is added with a 5 second display time
+- **Glow: ON/OFF** — swaps every placed tile between normal and glow item frames
+- **Close editor** — removes the editor map from your hand
+
+**Slide menu**: Time +1s / −1s / +10s / −10s (1–300 s), Move up, Move down, Remove, Back.
+
+**Playback**:
+- 0 images → blank board
+- 1 image → shown statically
+- 2+ images → each image is shown for its own display time, then scrolls to the left while the next scrolls in (1.5 s transition, ~10 fps)
+- Every change is saved immediately and applied live to placed boards
+
+### Other Ad Board Commands
+
+```
+/sylvboard adboard get <id>     # re-obtain the tile maps for a board
+/sylvboard adboard list         # list boards with size, slide count and glow state
+```
+
 ### Permissions
 
 - `sylvsigns.create` - Required to use the `/sylvboard` command (default: op only)
-
-## Ad Boards
-
-Scrolling ad boards cycle through images placed in the plugin's `ads/` folder (created on server start).
-
-- `/sylvboard adboard create <id> <width> <height>` - creates a board and gives you its map tiles (max 64 maps total). Place them row by row. You also receive the board's editor map right away; a freshly placed board is blank until you add images with it.
-- `/sylvboard adboard editor [id]` - gives you a map-based editor. While you hold it you stay in place and your movement keys drive the menu:
-  - **W / S** move the cursor, **Space** (jump) selects, **Shift** (sneak) goes back or closes the editor, **A / D** change the highlighted slide's time by ±1s (or page through the image list).
-  - Add an image from `ads/`, adjust each slide's display time, reorder/remove slides, toggle glowing (glow item frames).
-  - Switch to another hotbar slot to walk around again.
-- With two or more images the board shows each one for the seconds set in the editor, then scrolls to the next. Changes apply live to placed boards.
-- `/sylvboard adboard get <id>` - re-obtain the tile maps. `/sylvboard adboard list` - list boards.
 
 ## Configuration
 
@@ -344,6 +396,10 @@ plugins/SylvSigns/
 │   ├── Purple.png
 │   ├── Orange.png
 │   └── [custom-logos].png   # Add your own PNG files here
+├── ads/
+│   └── [image].png/.jpg/.gif/.bmp   # Images available to ad boards
+├── adboards/
+│   └── [board-id].yml      # Saved ad boards (tiles, slides, timing, frames, glow)
 └── wayfinding/
     └── [board-name].dat    # Saved wayfinding boards
 ```
@@ -426,6 +482,9 @@ Each element on a wayfinding board has:
 - Wayfinding boards are saved to disk automatically
 - Wayfinding maps support variable dimensions (10x10 to 500x500)
 - Editor uses map rendering with dynamic overlays
+- Ad boards are one map per block (max 64); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
+- Ad board slideshows run on a server task every 2 ticks; during a transition the plugin pushes map packets directly to players who can see the board's frames, so scrolling is smooth instead of limited to the item frame's 10-tick refresh
+- Ad board editor input uses real key events: movement (`PlayerMoveEvent`, projected onto the player's facing), jump (`JUMP` statistic / upward flight) and sneak toggle; the player is held in place while the editor map is in the main hand
 
 ## Workflow Examples
 
@@ -460,6 +519,17 @@ Each element on a wayfinding board has:
 7. Place the board on blocks by right-clicking the map
 8. Edit anytime with `/sylvboard wayfind select station_map`
 
+### Ad Board Workflow
+1. Copy some images into `plugins/SylvSigns/ads/`
+2. Create board: `/sylvboard adboard create lobby 3 2` (you get 6 tile maps + the editor map)
+3. Right-click a wall to place the 6 tiles left-to-right, top-to-bottom — the board is blank
+4. Hold the editor map; you are held in place
+5. Press **S** to highlight **+ Add image**, **Space** to open the list, **W/S** to pick an image, **Space** to add it
+6. Repeat for more images; with two or more the board starts scrolling
+7. Highlight a slide and tap **A/D** to tweak its time, or **Space** to open the slide menu for ±10s, reordering or removal
+8. Toggle **Glow** if the board should be visible at night
+9. **Shift** to close the editor; get it back later with `/sylvboard adboard editor lobby`
+
 ## Troubleshooting
 
 ### Anvil GUI not opening for Exit/Platform
@@ -487,6 +557,17 @@ Each element on a wayfinding board has:
 - Ensure you're holding a valid map item from `/sylvboard`
 - Try right-clicking a solid block face
 - Check that the frame can spawn at that location
+
+### Ad board stays blank
+- Add at least one image via the editor; a new board has no slides
+- Make sure the image is in `plugins/SylvSigns/ads/` with a supported extension — "Missing: file" means it was deleted or renamed
+- Check `plugins/SylvSigns/adboards/<id>.yml` was written (watch the console for save errors)
+
+### Ad board editor doesn't react to keys
+- The editor map must be in your **main hand**
+- Movement keys are read from actual movement, so you can't be in spectator mode or riding a vehicle
+- Space is detected as a jump (or ascending while flying); Shift as the sneak toggle
+- As a fallback: right-click selects, left-click moves the cursor down, sneak + left-click moves up
 
 ### Font issues
 - Bahnschrift may not be available on all systems
