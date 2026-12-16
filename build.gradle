@@ -36,6 +36,7 @@ tasks.withType(JavaCompile).configureEach { task ->
 
 processResources {
     def props = [version: version]
+    inputs.property 'version', version
     filteringCharset 'UTF-8'
     filesMatching('plugin.yml') {
         expand props
