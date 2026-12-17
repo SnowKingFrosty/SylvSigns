@@ -31,5 +31,5 @@ jobs:
             TAG="v${VERSION}"
           fi
           gh release create "$TAG" build/libs/SylvSigns.jar --target "$GITHUB_SHA" --title "SylvSigns $TAG" \
-            --notes "The ad board editor now uses BKCommonLib map-display input (install BKCommonLib to use the editor). The placement map anchors the full board at the clicked bottom-left block." \
+            --notes "Ad board slides now scroll upward, with the next slide entering from below. Existing slide timing and easing are unchanged. BKCommonLib remains required for the ad board editor." \
             || gh release upload "$TAG" build/libs/SylvSigns.jar --clobber

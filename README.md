@@ -330,7 +330,7 @@ Switch to another hotbar slot to walk around again; right-click (select) and lef
 **Playback**:
 - 0 images → blank board
 - 1 image → shown statically
-- 2+ images → each image is shown for its own display time, then scrolls to the left while the next scrolls in (1.5 s transition, ~10 fps)
+- 2+ images → each image is shown for its own display time, then scrolls upward while the next scrolls in from below (1.5 s transition, ~10 fps)
 - Every change is saved immediately and applied live to placed boards
 
 ### Other Ad Board Commands

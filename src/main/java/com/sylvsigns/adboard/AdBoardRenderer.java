@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * Runs the slideshow of one ad board and produces the full-board frame (in map palette bytes) shared by
  * every tile renderer. {@link #tick(long)} advances the show: each slide is held for the number of seconds
- * set in the editor, then slides out to the left while the next one scrolls in.
+ * set in the editor, then slides upward while the next one scrolls in from below.
  */
 public class AdBoardRenderer {
     public static final int TILE = 128;
@@ -89,7 +89,7 @@ public class AdBoardRenderer {
                     scrolling = false;
                     phaseStart = now;
                 } else {
-                    offset = (int) Math.round(ease(progress) * width);
+                    offset = AdBoardTransition.offset(progress, height);
                 }
             }
         } else {
@@ -134,17 +134,8 @@ public class AdBoardRenderer {
             return out;
         }
         byte[] nxt = slideBytes(slides.get(Math.min(next, slides.size() - 1)));
-        int remain = width - offset;
-        for (int y = 0; y < height; y++) {
-            int row = y * width;
-            System.arraycopy(cur, row + offset, out, row, remain);
-            System.arraycopy(nxt, row, out, row + remain, offset);
-        }
+        AdBoardTransition.scrollUp(cur, nxt, out, width, height, offset);
         return out;
-    }
-
-    private static double ease(double p) {
-        return p * p * (3 - 2 * p);
     }
 
     @SuppressWarnings({"deprecation", "removal"})
