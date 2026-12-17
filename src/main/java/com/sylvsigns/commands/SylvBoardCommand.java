@@ -192,12 +192,11 @@ public class SylvBoardCommand implements CommandExecutor {
                     return true;
                 }
                 var board = manager.createBoard(id, width, height);
-                manager.createTileItems(board).forEach(item -> giveItem(player, item));
-                giveItem(player, manager.createEditorItem(board));
+                giveItem(player, manager.createPlacementItem(board));
                 player.sendMessage("§a✓ Ad board '" + id + "' created (" + width + "x" + height + ")!");
-                player.sendMessage("§eRight-click blocks to place the maps (left-to-right, top-to-bottom).");
-                player.sendMessage("§eThe board starts blank. Add images to the plugin's 'ads' folder, then hold the editor map you were given.");
-                player.sendMessage(com.sylvsigns.listeners.AdBoardListener.EDITOR_HINT);
+                player.sendMessage("§eRight-click a block to place the entire board in invisible item frames.");
+                player.sendMessage("§eThe board starts blank. Add images to the plugin's 'ads' folder, then use /sylvboard adboard editor "
+                        + id + " to edit it.");
             }
             case "editor" -> {
                 com.sylvsigns.adboard.AdBoard board;
@@ -222,8 +221,8 @@ public class SylvBoardCommand implements CommandExecutor {
                     player.sendMessage("§cUsage: /sylvboard adboard get <id> (board must exist)");
                     return true;
                 }
-                manager.createTileItems(manager.getBoard(args[2])).forEach(item -> giveItem(player, item));
-                player.sendMessage("§a✓ Received the maps for '" + args[2] + "'.");
+                giveItem(player, manager.createPlacementItem(manager.getBoard(args[2])));
+                player.sendMessage("§a✓ Received the placement map for '" + args[2] + "'.");
             }
             case "list" -> {
                 if (manager.getAllBoards().isEmpty()) {
@@ -436,4 +435,3 @@ public class SylvBoardCommand implements CommandExecutor {
         return true;
     }
 }
-

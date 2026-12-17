@@ -68,15 +68,23 @@ public class AdBoardListener implements Listener {
             return;
         }
 
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            var manager = plugin.getAdBoardManager();
+            var placementBoard = manager.getPlacementBoard(item);
+            if (placementBoard != null) {
+                event.setCancelled(true);
+                manager.placeBoard(placementBoard, event.getClickedBlock(), event.getBlockFace());
+                consumeOne(player, item);
+                player.sendMessage("§a✓ Ad board '" + placementBoard.getId() + "' placed.");
+                return;
+            }
+        }
+
         AdTileRenderer tile = plugin.getAdBoardManager().getTileRenderer(view);
         if (tile != null && event.getAction() == Action.RIGHT_CLICK_BLOCK) {
             event.setCancelled(true);
             plugin.getAdBoardManager().placeTile(tile.getBoard(), view, event.getClickedBlock(), event.getBlockFace());
-            if (item.getAmount() > 1) {
-                item.setAmount(item.getAmount() - 1);
-            } else {
-                player.getInventory().setItemInMainHand(null);
-            }
+            consumeOne(player, item);
         }
     }
 
@@ -193,6 +201,14 @@ public class AdBoardListener implements Listener {
     private AdBoardEditorRenderer heldEditor(Player player) {
         MapView view = viewOf(player.getInventory().getItemInMainHand());
         return view == null ? null : plugin.getAdBoardManager().getEditorRenderer(view);
+    }
+
+    private void consumeOne(Player player, ItemStack item) {
+        if (item.getAmount() > 1) {
+            item.setAmount(item.getAmount() - 1);
+        } else {
+            player.getInventory().setItemInMainHand(null);
+        }
     }
 
     private MapView viewOf(ItemStack item) {

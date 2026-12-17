@@ -26,7 +26,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="v1.2.2"; fi
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            VERSION="$(sed -n "s/^version = '\\(.*\\)'$/\\1/p" build.gradle)"
+            TAG="v${VERSION}"
+          fi
           gh release create "$TAG" build/libs/SylvSigns.jar --target "$GITHUB_SHA" --title "SylvSigns $TAG" \
-            --notes "Adds scrolling ad boards: /sylvboard adboard create|editor|get|list, plus an ads/ folder for images. The ad board map editor is driven by W/S/A/D, Space and Shift." \
+            --notes "Ad boards now use one placement map: right-click a block to place the full board as a grid of invisible item frames. Use /sylvboard adboard editor <id> to edit it; /sylvboard adboard get <id> gives another placement map." \
             || gh release upload "$TAG" build/libs/SylvSigns.jar --clobber
