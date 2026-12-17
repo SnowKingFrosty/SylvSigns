@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.sylvsigns'
-version = '1.2.3'
+version = '1.2.4'
 description = 'A PaperMC plugin for creating styled signs'
 java.sourceCompatibility = JavaVersion.VERSION_21
 
@@ -17,10 +17,22 @@ repositories {
         name = "sonatype"
         url = "https://oss.sonatype.org/content/groups/public/"
     }
+    maven {
+        name = "bkcommonlib"
+        url = "https://ci.mg-dev.eu/plugin/repository/everything"
+    }
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.20.4-R0.1-SNAPSHOT")
+    compileOnly("com.bergerkiller.bukkit:BKCommonLib:1.20.4-v4")
+    testImplementation("io.papermc.paper:paper-api:1.20.4-R0.1-SNAPSHOT")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+test {
+    useJUnitPlatform()
 }
 
 def targetJavaVersion = 21

@@ -42,6 +42,10 @@ public class AdBoardEditorRenderer extends MapRenderer {
     }
 
     private List<String> rows() {
+        if (screen == Screen.SLIDE && editingSlide >= board.getSlides().size()) {
+            backToMain();
+            status = "Slide was removed";
+        }
         List<String> rows = new ArrayList<>();
         switch (screen) {
             case MAIN -> {
@@ -89,6 +93,7 @@ public class AdBoardEditorRenderer extends MapRenderer {
 
     /** A/D: tweak the highlighted slide's time by one second, or page through the image list. */
     public void adjust(int delta) {
+        rows();
         status = "";
         switch (screen) {
             case MAIN -> {
@@ -198,6 +203,10 @@ public class AdBoardEditorRenderer extends MapRenderer {
 
     @Override
     public void render(MapView map, MapCanvas canvas, Player player) {
+        canvas.drawImage(0, 0, renderImage());
+    }
+
+    public BufferedImage renderImage() {
         BufferedImage img = new BufferedImage(128, 128, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
@@ -232,7 +241,7 @@ public class AdBoardEditorRenderer extends MapRenderer {
         g.drawString(status.isEmpty() ? "W/S: move  Space: select" : status, 2, 119);
         g.drawString(screen == Screen.PICK ? "A/D: page  Shift: back" : "A/D: time  Shift: back", 2, 127);
         g.dispose();
-        canvas.drawImage(0, 0, img);
+        return img;
     }
 
     private static String clip(Graphics2D g, String text, int maxWidth) {

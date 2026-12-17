@@ -31,5 +31,5 @@ jobs:
             TAG="v${VERSION}"
           fi
           gh release create "$TAG" build/libs/SylvSigns.jar --target "$GITHUB_SHA" --title "SylvSigns $TAG" \
-            --notes "Ad boards now use one placement map: right-click a block to place the full board as a grid of invisible item frames. Use /sylvboard adboard editor <id> to edit it; /sylvboard adboard get <id> gives another placement map." \
+            --notes "The ad board editor now uses BKCommonLib map-display input (install BKCommonLib to use the editor). The placement map anchors the full board at the clicked bottom-left block." \
             || gh release upload "$TAG" build/libs/SylvSigns.jar --clobber

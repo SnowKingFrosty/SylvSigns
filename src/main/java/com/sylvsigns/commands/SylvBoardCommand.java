@@ -194,7 +194,7 @@ public class SylvBoardCommand implements CommandExecutor {
                 var board = manager.createBoard(id, width, height);
                 giveItem(player, manager.createPlacementItem(board));
                 player.sendMessage("§a✓ Ad board '" + id + "' created (" + width + "x" + height + ")!");
-                player.sendMessage("§eRight-click a block to place the entire board in invisible item frames.");
+                player.sendMessage("§eRight-click the bottom-left block to place the entire board in invisible item frames.");
                 player.sendMessage("§eThe board starts blank. Add images to the plugin's 'ads' folder, then use /sylvboard adboard editor "
                         + id + " to edit it.");
             }
@@ -210,6 +210,10 @@ public class SylvBoardCommand implements CommandExecutor {
                 }
                 if (board == null) {
                     player.sendMessage("§cAd board not found!");
+                    return true;
+                }
+                if (!plugin.getServer().getPluginManager().isPluginEnabled("BKCommonLib")) {
+                    player.sendMessage("§cThe ad board editor requires BKCommonLib. Install and enable it first.");
                     return true;
                 }
                 giveItem(player, manager.createEditorItem(board));

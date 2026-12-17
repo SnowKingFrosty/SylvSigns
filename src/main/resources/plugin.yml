@@ -4,6 +4,7 @@ main: com.sylvsigns.SylvSigns
 api-version: '1.13'
 description: Create stylish signs with custom fonts and logos
 authors: [ SnowKingFrosty ]
+softdepend: [ BKCommonLib ]
 
 commands:
   sylvboard:

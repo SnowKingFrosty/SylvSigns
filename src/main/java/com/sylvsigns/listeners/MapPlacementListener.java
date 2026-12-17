@@ -38,6 +38,10 @@ public class MapPlacementListener implements Listener {
             return;
         }
 
+        if (plugin.getAdBoardManager().isEditorItem(itemInHand)) {
+            return;
+        }
+
         MapMeta mapMeta = (MapMeta) itemInHand.getItemMeta();
         if (mapMeta == null || !mapMeta.hasMapView()) {
             return;
@@ -96,4 +100,3 @@ public class MapPlacementListener implements Listener {
         player.sendMessage("§a✓ Map placed successfully!");
     }
 }
-

@@ -33,6 +33,7 @@ public class AdBoardManager {
     private final File adsFolder;
     private final File dataFolder;
     private final NamespacedKey placementKey;
+    private final NamespacedKey editorKey;
     private final Map<String, AdBoard> boards = new LinkedHashMap<>();
     private final Map<String, AdBoardRenderer> renderers = new HashMap<>();
     private BukkitTask tickerTask;
@@ -42,6 +43,7 @@ public class AdBoardManager {
         this.adsFolder = new File(plugin.getDataFolder(), "ads");
         this.dataFolder = new File(plugin.getDataFolder(), "adboards");
         this.placementKey = new NamespacedKey(plugin, "adboard-placement");
+        this.editorKey = new NamespacedKey(plugin, "adboard-editor");
         adsFolder.mkdirs();
         dataFolder.mkdirs();
     }
@@ -124,10 +126,18 @@ public class AdBoardManager {
     }
 
     public ItemStack createEditorItem(AdBoard board) {
-        MapView view = Bukkit.createMap(Bukkit.getWorlds().get(0));
-        view.getRenderers().forEach(view::removeRenderer);
-        view.addRenderer(new AdBoardEditorRenderer(plugin, board));
-        return mapItem(view, "§6AdBoard Editor: " + board.getId());
+        return AdBoardEditorDisplay.createItem(plugin, board);
+    }
+
+    public void markEditorItem(ItemStack item) {
+        var meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(editorKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+    }
+
+    public boolean isEditorItem(ItemStack item) {
+        return item != null && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(editorKey, PersistentDataType.BYTE);
     }
 
     private ItemStack mapItem(MapView view, String name) {
@@ -172,8 +182,29 @@ public class AdBoardManager {
         save(board);
     }
 
-    /** Places every tile as one aligned grid, anchored at the clicked block face. */
+    /** Places every tile as one aligned grid, anchored at the bottom-left block face. */
     public void placeBoard(AdBoard board, Block target, BlockFace face) {
+        for (int y = 0; y < board.getHeight(); y++) {
+            for (int x = 0; x < board.getWidth(); x++) {
+                int index = y * board.getWidth() + x;
+                MapView view = Bukkit.getMap(board.getMapIds().get(index));
+                if (view == null) {
+                    throw new IllegalStateException("Missing map " + index + " for ad board " + board.getId());
+                }
+                int[] offset = tileOffset(face, x, y, board.getHeight());
+                Block support = target.getRelative(offset[0], offset[1], offset[2]);
+                ItemStack display = new ItemStack(Material.FILLED_MAP);
+                MapMeta meta = (MapMeta) display.getItemMeta();
+                meta.setMapView(view);
+                display.setItemMeta(meta);
+                ItemFrame frame = spawnFrame(support.getRelative(face).getLocation(), board.isGlowing(), face, display);
+                board.getFrames().add(frame.getUniqueId());
+            }
+        }
+        save(board);
+    }
+
+    static int[] tileOffset(BlockFace face, int x, int y, int height) {
         int rightX = 0;
         int rightZ = 0;
         int downX = 0;
@@ -196,25 +227,8 @@ public class AdBoardManager {
             }
             default -> throw new IllegalArgumentException("Unsupported ad board placement face: " + face);
         }
-
-        for (int y = 0; y < board.getHeight(); y++) {
-            for (int x = 0; x < board.getWidth(); x++) {
-                int index = y * board.getWidth() + x;
-                MapView view = Bukkit.getMap(board.getMapIds().get(index));
-                if (view == null) {
-                    throw new IllegalStateException("Missing map " + index + " for ad board " + board.getId());
-                }
-                Block support = target.getRelative(rightX * x + downX * y,
-                        downY * y, rightZ * x + downZ * y);
-                ItemStack display = new ItemStack(Material.FILLED_MAP);
-                MapMeta meta = (MapMeta) display.getItemMeta();
-                meta.setMapView(view);
-                display.setItemMeta(meta);
-                ItemFrame frame = spawnFrame(support.getRelative(face).getLocation(), board.isGlowing(), face, display);
-                board.getFrames().add(frame.getUniqueId());
-            }
-        }
-        save(board);
+        int rowOffset = y - (height - 1);
+        return new int[] {rightX * x + downX * rowOffset, downY * rowOffset, rightZ * x + downZ * rowOffset};
     }
 
     private ItemFrame spawnFrame(org.bukkit.Location loc, boolean glow, BlockFace face, ItemStack item) {

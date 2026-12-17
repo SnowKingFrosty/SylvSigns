@@ -20,7 +20,7 @@ A PaperMC plugin that creates beautiful multi-block styled signs with custom fon
 - **Property Editor**: Inline position (X/Y), depth (Z), and scale controls directly on the map editor
 - **Dynamic Grid System**: Interactive grid overlay for precise element placement
 - **Ad Boards**: Multi-map image boards of any size (up to 64 maps) that scroll through images from an `ads/` folder
-- **Ad Board Editor**: Held-map editor driven by real key presses (W/S/A/D, Space, Shift) to add images, set per-slide timing, reorder slides and toggle glow
+- **Ad Board Editor**: BKCommonLib-powered held-map editor driven by W/S/A/D, Space and Shift to add images, set per-slide timing, reorder slides and toggle glow
 - **Configuration**: Fully customizable via `config.yml`
 
 ## Requirements
@@ -28,6 +28,7 @@ A PaperMC plugin that creates beautiful multi-block styled signs with custom fon
 - PaperMC 1.20.4 or higher
 - Java 21+
 - Gradle 8.10+ (for building)
+- [BKCommonLib](https://www.spigotmc.org/resources/bkcommonlib.39590/) compatible with your server (required for the ad board editor; optional for other features)
 
 ## Building
 
@@ -40,7 +41,7 @@ The compiled plugin will be output to `build/libs/SylvSigns.jar`.
 ## Installation
 
 1. Download or build the plugin JAR
-2. Place it in your PaperMC server's `plugins/` directory
+2. Place it in your PaperMC server's `plugins/` directory, along with BKCommonLib if you want to use the ad board editor
 3. Create the logo folder structure:
    ```
    plugins/SylvSigns/logos/logo.png
@@ -299,11 +300,7 @@ Shows all created wayfinding boards with their dimensions and element counts.
 /sylvboard adboard create billboard 8 4
 ```
 
-You receive:
-- One **tile map** per block, named `AdBoard <id> [column,row]`
-- The board's **editor map** (`AdBoard Editor: <id>`)
-
-Place the tiles by right-clicking blocks, left-to-right then top-to-bottom. Each tile goes into an invisible item frame. A freshly placed board is **blank** until you add images with the editor.
+You receive one placement map. On a wall, right-click the block at the **bottom-left** of the desired board, looking at its face. The whole grid is placed extending right and up in invisible item frames. On floor and ceiling faces, the clicked block is also the bottom-left tile, with a fixed world-aligned orientation. A freshly placed board is **blank** until you add images with the editor.
 
 ### Edit an Ad Board
 
@@ -311,7 +308,7 @@ Place the tiles by right-clicking blocks, left-to-right then top-to-bottom. Each
 /sylvboard adboard editor [id]
 ```
 
-Gives you another editor map for the board (`id` may be omitted when only one board exists). The editor is a menu rendered on the map itself. **While you hold it you stay in place** and your movement keys drive the menu:
+Requires [BKCommonLib](https://www.spigotmc.org/resources/bkcommonlib.39590/) installed and enabled on the server. Gives you an editor map for the board (`id` may be omitted when only one board exists). BKCommonLib captures input while you hold the map, so you stay in place and your movement keys drive the menu:
 
 | Key | Action |
 |---|---|
@@ -339,7 +336,7 @@ Switch to another hotbar slot to walk around again; right-click (select) and lef
 ### Other Ad Board Commands
 
 ```
-/sylvboard adboard get <id>     # re-obtain the tile maps for a board
+/sylvboard adboard get <id>     # obtain another board placement map
 /sylvboard adboard list         # list boards with size, slide count and glow state
 ```
 
@@ -484,7 +481,7 @@ Each element on a wayfinding board has:
 - Editor uses map rendering with dynamic overlays
 - Ad boards are one map per block (max 64); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
 - Ad board slideshows run on a server task every 2 ticks; during a transition the plugin pushes map packets directly to players who can see the board's frames, so scrolling is smooth instead of limited to the item frame's 10-tick refresh
-- Ad board editor input uses real key events: movement (`PlayerMoveEvent`, projected onto the player's facing), jump (`JUMP` statistic / upward flight) and sneak toggle; the player is held in place while the editor map is in the main hand
+- Ad board editor input and map updates use BKCommonLib's map display API; BKCommonLib is optional for other plugin features
 
 ## Workflow Examples
 
@@ -521,9 +518,9 @@ Each element on a wayfinding board has:
 
 ### Ad Board Workflow
 1. Copy some images into `plugins/SylvSigns/ads/`
-2. Create board: `/sylvboard adboard create lobby 3 2` (you get 6 tile maps + the editor map)
-3. Right-click a wall to place the 6 tiles left-to-right, top-to-bottom — the board is blank
-4. Hold the editor map; you are held in place
+2. Create board: `/sylvboard adboard create lobby 3 2` (you get one placement map)
+3. Right-click the wall at the board's bottom-left corner to place all 6 tiles — the board is blank
+4. Use `/sylvboard adboard editor lobby` and hold the editor map; you are held in place
 5. Press **S** to highlight **+ Add image**, **Space** to open the list, **W/S** to pick an image, **Space** to add it
 6. Repeat for more images; with two or more the board starts scrolling
 7. Highlight a slide and tap **A/D** to tweak its time, or **Space** to open the slide menu for ±10s, reordering or removal
@@ -564,9 +561,8 @@ Each element on a wayfinding board has:
 - Check `plugins/SylvSigns/adboards/<id>.yml` was written (watch the console for save errors)
 
 ### Ad board editor doesn't react to keys
-- The editor map must be in your **main hand**
-- Movement keys are read from actual movement, so you can't be in spectator mode or riding a vehicle
-- Space is detected as a jump (or ascending while flying); Shift as the sneak toggle
+- Install and enable a BKCommonLib version compatible with your server
+- Hold the editor map and ensure BKCommonLib can capture your movement input
 - As a fallback: right-click selects, left-click moves the cursor down, sneak + left-click moves up
 
 ### Font issues
