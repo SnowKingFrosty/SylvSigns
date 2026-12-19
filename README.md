@@ -352,6 +352,10 @@ Edit `plugins/SylvSigns/config.yml` to customize:
 ```yaml
 adboards:
   max-tiles: 256
+  max-fps: 20                  # Maximum playback FPS (1-20)
+  viewing-distance: 64         # Range in blocks (1-256); vanilla frame tracking also applies
+  max-cache-mb: 256            # Global cache/preparation budget in MiB (1-1024)
+  boards-per-tick: 4           # Round-robin board update limit (1-64)
 
 signs:
   font: "Bahnschrift"
@@ -385,6 +389,10 @@ messages:
 ```
 
 `adboards.max-tiles` must be a whole number from 1 to 131071. Each dimension remains limited to 500 blocks. Larger boards require substantially more memory; restart the server after changing the setting. Existing boards are unaffected if the limit is lowered. Older installations can add the `adboards` section manually.
+
+Restart after changing the playback settings above. `max-fps` is an upper target, not a guaranteed rate: server tick performance and `boards-per-tick` can reduce it. Boards are updated round-robin to spread work across ticks. Viewer discovery is refreshed every 10 ticks (or on the board's next scheduled turn); only online players within `viewing-distance` who are tracking a board's item frames receive updates.
+
+All boards share `max-cache-mb`, which conservatively includes preparation buffers and frame metadata as well as cached pixel and patch arrays. If preparation exceeds the remaining budget, it fails with an explicit server error and a message to current viewers; it does not silently drop animation frames. Reduce board size, slide count or FPS, or increase the budget. A changed board releases its previous cache before rebuilding, so it temporarily has no prepared playback. Failed preparations are retried on the next board edit/save or server restart, not continuously.
 
 ## Directory Structure
 
@@ -486,7 +494,8 @@ Each element on a wayfinding board has:
 - Wayfinding maps support variable dimensions (10x10 to 500x500)
 - Editor uses map rendering with dynamic overlays
 - Ad boards are one map per block (default maximum 256, configurable); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
-- Ad board slideshows update every server tick. With PacketEvents installed, the plugin sends composed map tiles directly to viewers; otherwise it logs a warning and uses Bukkit map rendering. Actual frame rate depends on server tick rate, and larger boards generate more traffic.
+- Ad board images are decoded, resized, converted to the Minecraft palette, split into tiles and expanded into every vertical-transition frame asynchronously when boards load or their slides change. Full tile pixels and consecutive-frame rectangle differences are cached: playback performs no image processing or pixel comparisons. One preparation job runs at a time, and pending edits for each board are coalesced. Board YAML writes also run on that worker during normal operation; shutdown flushes the latest state before returning.
+- With PacketEvents installed, unchanged tiles are skipped and changed rectangles reuse cached byte arrays. New viewers and players returning after a world change or respawn receive complete tiles. If staggered playback skips frames, a full tile is sent where necessary instead of applying a delta against the wrong frame. Boards without viewers pause their clocks and send nothing; static slides do not continually transmit updates. Bukkit viewer/world access and packet sends remain on the server thread. Without PacketEvents, the plugin logs a warning and uses Bukkit map rendering. Full-motion tiles can still require full updates.
 - Ad board editor input and map updates use BKCommonLib's map display API; BKCommonLib is optional for other plugin features
 
 ## Workflow Examples

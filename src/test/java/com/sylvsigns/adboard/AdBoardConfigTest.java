@@ -28,4 +28,33 @@ class AdBoardConfigTest {
                     String.valueOf(value));
         }
     }
+
+    @Test
+    void readsPlaybackDefaultsAndCustomSettings() {
+        YamlConfiguration config = new YamlConfiguration();
+        assertEquals(new AdBoardPlaybackSettings(20, 64, 256 * 1024L * 1024L, 4),
+                AdBoardPlaybackSettings.read(config));
+        config.set("adboards.max-fps", 8);
+        config.set("adboards.viewing-distance", 32.5);
+        config.set("adboards.max-cache-mb", 64);
+        config.set("adboards.boards-per-tick", 2);
+        assertEquals(new AdBoardPlaybackSettings(8, 32.5, 64 * 1024L * 1024L, 2),
+                AdBoardPlaybackSettings.read(config));
+    }
+
+    @Test
+    void rejectsInvalidPlaybackSettings() {
+        for (String key : new String[] {"max-fps", "max-cache-mb", "boards-per-tick"}) {
+            for (Object value : new Object[] {0, -1, 1025, "5", 1.5}) {
+                YamlConfiguration config = new YamlConfiguration();
+                config.set("adboards." + key, value);
+                assertThrows(IllegalArgumentException.class, () -> AdBoardPlaybackSettings.read(config), key);
+            }
+        }
+        for (Object value : new Object[] {0, 257, Double.NaN, Double.POSITIVE_INFINITY, "64"}) {
+            YamlConfiguration config = new YamlConfiguration();
+            config.set("adboards.viewing-distance", value);
+            assertThrows(IllegalArgumentException.class, () -> AdBoardPlaybackSettings.read(config));
+        }
+    }
 }

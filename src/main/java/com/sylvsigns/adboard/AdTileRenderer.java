@@ -10,6 +10,8 @@ public class AdTileRenderer extends MapRenderer {
     private final AdBoardRenderer renderer;
     private final int tileX;
     private final int tileY;
+    private MapCanvas lastCanvas;
+    private byte[] lastTile;
 
     public AdTileRenderer(AdBoardRenderer renderer, int tileX, int tileY) {
         this.renderer = renderer;
@@ -23,14 +25,18 @@ public class AdTileRenderer extends MapRenderer {
 
     @Override
     public void render(MapView map, MapCanvas canvas, Player player) {
-        byte[] frame = renderer.getFrame();
+        byte[] tile = renderer.getTile(tileX, tileY);
+        if (canvas == lastCanvas && tile == lastTile) {
+            return;
+        }
         int t = AdBoardRenderer.TILE;
-        int stride = renderer.getStride();
         for (int y = 0; y < t; y++) {
-            int base = (tileY * t + y) * stride + tileX * t;
+            int base = y * t;
             for (int x = 0; x < t; x++) {
-                canvas.setPixel(x, y, frame[base + x]);
+                canvas.setPixel(x, y, tile[base + x]);
             }
         }
+        lastCanvas = canvas;
+        lastTile = tile;
     }
 }

@@ -31,5 +31,5 @@ jobs:
             TAG="v${VERSION}"
           fi
           gh release create "$TAG" build/libs/SylvSigns.jar --target "$GITHUB_SHA" --title "SylvSigns $TAG" \
-            --notes "Ad board updates now use PacketEvents to send map data directly when PacketEvents 2.15.1 or later is installed. Without it, SylvSigns logs a warning and uses Bukkit map updates." \
+            --notes "Ad boards now precompute images, vertical animation frames and map update rectangles asynchronously in a bounded cache. PacketEvents updates skip unchanged tiles and reuse cached partial payloads, with full synchronization for new viewers. Idle boards pause playback and static advertisements stop repeatedly sending updates. Board updates are staggered, with configurable maximum FPS, viewing distance, cache budget and boards per tick. Board saves run asynchronously during normal operation and flush at shutdown. Restart after updating to apply the new configuration settings." \
             || gh release upload "$TAG" build/libs/SylvSigns.jar --clobber

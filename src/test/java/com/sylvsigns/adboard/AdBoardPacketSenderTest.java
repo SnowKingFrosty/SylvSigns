@@ -68,5 +68,16 @@ class AdBoardPacketSenderTest {
             assertFalse(packet.isTrackingPosition());
             assertArrayEquals(pixels, packet.getData());
         }
+
+        AdBoardPacketSender.send(view, new AdBoardFrame.Patch(20, 10, 2, 1, new byte[] {45, 76}), Set.of(first));
+        ArgumentCaptor<WrapperPlayServerMapData> patches = ArgumentCaptor.forClass(WrapperPlayServerMapData.class);
+        verify(players, org.mockito.Mockito.times(2))
+                .sendPacket(org.mockito.ArgumentMatchers.eq(first), patches.capture());
+        WrapperPlayServerMapData patch = patches.getAllValues().get(1);
+        assertEquals(20, patch.getX());
+        assertEquals(10, patch.getZ());
+        assertEquals(2, patch.getColumns());
+        assertEquals(1, patch.getRows());
+        assertArrayEquals(new byte[] {45, 76}, patch.getData());
     }
 }

@@ -12,11 +12,19 @@ final class AdBoardPacketSender {
     }
 
     static void send(MapView view, byte[] tile, Set<Player> viewers) {
+        send(view, AdBoardFrame.full(tile), viewers);
+    }
+
+    static void send(MapView view, AdBoardFrame.Patch patch, Set<Player> viewers) {
         for (Player player : viewers) {
-            WrapperPlayServerMapData packet = new WrapperPlayServerMapData(
-                    view.getId(), view.getScale().getValue(), false, view.isLocked(),
-                    null, AdBoardRenderer.TILE, AdBoardRenderer.TILE, 0, 0, tile);
-            PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
+            send(view, patch, player);
         }
+    }
+
+    static void send(MapView view, AdBoardFrame.Patch patch, Player player) {
+        WrapperPlayServerMapData packet = new WrapperPlayServerMapData(
+                view.getId(), view.getScale().getValue(), false, view.isLocked(),
+                null, patch.width(), patch.height(), patch.x(), patch.y(), patch.data());
+        PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
 }

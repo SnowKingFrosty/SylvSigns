@@ -59,6 +59,7 @@ public class SylvSigns extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MapPlacementListener(this), this);
         getServer().getPluginManager().registerEvents(editorListener, this);
         getServer().getPluginManager().registerEvents(new AdBoardListener(this), this);
+        getServer().getPluginManager().registerEvents(adBoardManager, this);
         
         getLogger().info("§a✓ SylvSigns plugin enabled!");
         getLogger().info("§ePlace ad images in: " + adsFolder.getAbsolutePath());
@@ -67,6 +68,9 @@ public class SylvSigns extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (adBoardManager != null) {
+            adBoardManager.stop();
+        }
         getLogger().info("§cSylvSigns plugin disabled!");
     }
 

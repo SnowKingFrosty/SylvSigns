@@ -25,6 +25,15 @@ signs:
 adboards:
   # Maximum number of maps per board (width x height). Large boards use more memory.
   max-tiles: 256
+  # Maximum playback rate (1-20 FPS); server tick rate and board count may reduce it.
+  max-fps: 20
+  # Only players tracking a board's frames within this distance receive updates.
+  viewing-distance: 64
+  # Global animation cache budget in MiB, including preparation buffers (1-1024).
+  # Boards exceeding the remaining budget fail preparation with a logged error.
+  max-cache-mb: 256
+  # Round-robin board update limit per server tick (1-64).
+  boards-per-tick: 4
 
 # Logo settings
 logo:
