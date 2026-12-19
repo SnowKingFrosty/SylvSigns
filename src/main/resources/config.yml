@@ -21,6 +21,11 @@ signs:
     background-color: "000000"
     style-name: "Metro"
 
+# Ad board settings
+adboards:
+  # Maximum number of maps per board (width x height). Large boards use more memory.
+  max-tiles: 256
+
 # Logo settings
 logo:
   # Path to logo image (place logo.png in the plugin's data folder)

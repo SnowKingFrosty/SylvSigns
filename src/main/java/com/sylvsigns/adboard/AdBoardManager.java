@@ -7,6 +7,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.GlowItemFrame;
@@ -24,7 +25,8 @@ import java.util.*;
 
 public class AdBoardManager {
     public static final int MAX_DIMENSION = 500;
-    public static final int MAX_TILES = 64;
+    public static final int DEFAULT_MAX_TILES = 256;
+    private static final int MAX_RENDERABLE_TILES = Integer.MAX_VALUE / (AdBoardRenderer.TILE * AdBoardRenderer.TILE);
     /** Ticks between slideshow updates (2 ticks = 10 frames/second during transitions). */
     private static final long TICK_INTERVAL = 2L;
     private static final Set<String> IMAGE_EXTENSIONS = Set.of(".png", ".jpg", ".jpeg", ".gif", ".bmp");
@@ -77,6 +79,22 @@ public class AdBoardManager {
 
     public static boolean isValidId(String id) {
         return id.matches("[A-Za-z0-9_-]{1,32}");
+    }
+
+    public int getMaxTiles() {
+        return getMaxTiles(plugin.getConfig());
+    }
+
+    static int getMaxTiles(ConfigurationSection config) {
+        Object value = config.get("adboards.max-tiles");
+        if (value == null) {
+            return DEFAULT_MAX_TILES;
+        }
+        if (!(value instanceof Integer limit) || limit < 1 || limit > MAX_RENDERABLE_TILES) {
+            throw new IllegalArgumentException("adboards.max-tiles must be a whole number between 1 and "
+                    + MAX_RENDERABLE_TILES);
+        }
+        return limit;
     }
 
     /** Creates a board with freshly allocated tile maps. */

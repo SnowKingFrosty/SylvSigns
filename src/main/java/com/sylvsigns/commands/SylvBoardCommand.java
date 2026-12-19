@@ -186,9 +186,16 @@ public class SylvBoardCommand implements CommandExecutor {
                     player.sendMessage("§cWidth and height must be between 1 and " + max + " blocks!");
                     return true;
                 }
-                if (width * height > com.sylvsigns.adboard.AdBoardManager.MAX_TILES) {
-                    player.sendMessage("§cAd boards are limited to "
-                            + com.sylvsigns.adboard.AdBoardManager.MAX_TILES + " maps in total.");
+                int maxTiles;
+                try {
+                    maxTiles = manager.getMaxTiles();
+                } catch (IllegalArgumentException e) {
+                    plugin.getLogger().severe("Invalid ad board configuration: " + e.getMessage());
+                    player.sendMessage("§cInvalid ad board configuration: " + e.getMessage());
+                    return true;
+                }
+                if (width * height > maxTiles) {
+                    player.sendMessage("§cAd boards are limited to " + maxTiles + " maps in total.");
                     return true;
                 }
                 var board = manager.createBoard(id, width, height);

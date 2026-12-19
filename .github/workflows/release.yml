@@ -31,5 +31,5 @@ jobs:
             TAG="v${VERSION}"
           fi
           gh release create "$TAG" build/libs/SylvSigns.jar --target "$GITHUB_SHA" --title "SylvSigns $TAG" \
-            --notes "Ad board slides now scroll upward, with the next slide entering from below. Existing slide timing and easing are unchanged. BKCommonLib remains required for the ad board editor." \
+            --notes "Ad boards now default to a maximum of 256 maps. Configure adboards.max-tiles in plugins/SylvSigns/config.yml and restart the server to change the limit. Larger boards require more memory." \
             || gh release upload "$TAG" build/libs/SylvSigns.jar --clobber

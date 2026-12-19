@@ -19,7 +19,7 @@ A PaperMC plugin that creates beautiful multi-block styled signs with custom fon
 - **Anvil GUI Input**: Intuitive anvil interface for entering exit numbers, street names, and platform information
 - **Property Editor**: Inline position (X/Y), depth (Z), and scale controls directly on the map editor
 - **Dynamic Grid System**: Interactive grid overlay for precise element placement
-- **Ad Boards**: Multi-map image boards of any size (up to 64 maps) that scroll through images from an `ads/` folder
+- **Ad Boards**: Multi-map image boards (256 maps by default, configurable) that scroll through images from an `ads/` folder
 - **Ad Board Editor**: BKCommonLib-powered held-map editor driven by W/S/A/D, Space and Shift to add images, set per-slide timing, reorder slides and toggle glow
 - **Configuration**: Fully customizable via `config.yml`
 
@@ -292,7 +292,7 @@ Shows all created wayfinding boards with their dimensions and element counts.
 **Parameters**:
 - `<id>`: Board identifier (letters, numbers, `_` and `-`, max 32 characters)
 - `<width>`: Width of the board in blocks/maps
-- `<height>`: Height of the board in blocks/maps (width × height may not exceed 64 maps)
+- `<height>`: Height of the board in blocks/maps (width × height may not exceed `adboards.max-tiles`, 256 by default)
 
 **Examples**:
 ```
@@ -349,6 +349,9 @@ Switch to another hotbar slot to walk around again; right-click (select) and lef
 Edit `plugins/SylvSigns/config.yml` to customize:
 
 ```yaml
+adboards:
+  max-tiles: 256
+
 signs:
   font: "Bahnschrift"
   text-color: "FFFFFF"
@@ -379,6 +382,8 @@ messages:
   board-created: "&aWayfinding board created!"
   editor-entered: "&aEntered wayfinding editor"
 ```
+
+`adboards.max-tiles` must be a whole number from 1 to 131071. Each dimension remains limited to 500 blocks. Larger boards require substantially more memory; restart the server after changing the setting. Existing boards are unaffected if the limit is lowered. Older installations can add the `adboards` section manually.
 
 ## Directory Structure
 
@@ -479,7 +484,7 @@ Each element on a wayfinding board has:
 - Wayfinding boards are saved to disk automatically
 - Wayfinding maps support variable dimensions (10x10 to 500x500)
 - Editor uses map rendering with dynamic overlays
-- Ad boards are one map per block (max 64); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
+- Ad boards are one map per block (default maximum 256, configurable); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
 - Ad board slideshows run on a server task every 2 ticks; during a transition the plugin pushes map packets directly to players who can see the board's frames, so scrolling is smooth instead of limited to the item frame's 10-tick refresh
 - Ad board editor input and map updates use BKCommonLib's map display API; BKCommonLib is optional for other plugin features
 
