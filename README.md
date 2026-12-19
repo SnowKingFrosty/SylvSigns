@@ -29,6 +29,7 @@ A PaperMC plugin that creates beautiful multi-block styled signs with custom fon
 - Java 21+
 - Gradle 8.10+ (for building)
 - [BKCommonLib](https://www.spigotmc.org/resources/bkcommonlib.39590/) compatible with your server (required for the ad board editor; optional for other features)
+- [PacketEvents](https://github.com/retrooper/packetevents/releases) 2.15.1 or later (optional; sends ad board updates directly as map packets)
 
 ## Building
 
@@ -41,7 +42,7 @@ The compiled plugin will be output to `build/libs/SylvSigns.jar`.
 ## Installation
 
 1. Download or build the plugin JAR
-2. Place it in your PaperMC server's `plugins/` directory, along with BKCommonLib if you want to use the ad board editor
+2. Place it in your PaperMC server's `plugins/` directory, along with BKCommonLib if you want to use the ad board editor and PacketEvents for direct map updates
 3. Create the logo folder structure:
    ```
    plugins/SylvSigns/logos/logo.png
@@ -485,7 +486,7 @@ Each element on a wayfinding board has:
 - Wayfinding maps support variable dimensions (10x10 to 500x500)
 - Editor uses map rendering with dynamic overlays
 - Ad boards are one map per block (default maximum 256, configurable); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
-- Ad board slideshows update every server tick; during a transition the plugin pushes map packets directly to players who can see the board's frames, so scrolling is smoother than the item frame's 10-tick refresh. Actual frame rate depends on server tick rate, and larger boards generate more traffic.
+- Ad board slideshows update every server tick. With PacketEvents installed, the plugin sends composed map tiles directly to viewers; otherwise it logs a warning and uses Bukkit map rendering. Actual frame rate depends on server tick rate, and larger boards generate more traffic.
 - Ad board editor input and map updates use BKCommonLib's map display API; BKCommonLib is optional for other plugin features
 
 ## Workflow Examples

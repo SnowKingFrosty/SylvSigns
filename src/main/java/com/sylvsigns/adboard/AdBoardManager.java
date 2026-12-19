@@ -38,6 +38,8 @@ public class AdBoardManager {
     private final NamespacedKey editorKey;
     private final Map<String, AdBoard> boards = new LinkedHashMap<>();
     private final Map<String, AdBoardRenderer> renderers = new HashMap<>();
+    private final Map<AdBoard, Set<UUID>> previousViewers = new HashMap<>();
+    private final boolean usePacketEvents;
     private BukkitTask tickerTask;
 
     public AdBoardManager(SylvSigns plugin) {
@@ -46,6 +48,10 @@ public class AdBoardManager {
         this.dataFolder = new File(plugin.getDataFolder(), "adboards");
         this.placementKey = new NamespacedKey(plugin, "adboard-placement");
         this.editorKey = new NamespacedKey(plugin, "adboard-editor");
+        this.usePacketEvents = Bukkit.getPluginManager().isPluginEnabled("packetevents");
+        if (!usePacketEvents) {
+            plugin.getLogger().warning("PacketEvents is not enabled; ad board updates will use Bukkit map rendering.");
+        }
         adsFolder.mkdirs();
         dataFolder.mkdirs();
     }
@@ -336,20 +342,41 @@ public class AdBoardManager {
     private void tickBoards() {
         long now = System.currentTimeMillis();
         for (AdBoardRenderer renderer : renderers.values()) {
-            if (!renderer.tick(now)) {
-                continue;
+            boolean changed = renderer.tick(now);
+            AdBoard board = renderer.getBoard();
+            Set<Player> viewers = viewersOf(board);
+            Set<UUID> previous = previousViewers.getOrDefault(board, Collections.emptySet());
+            Set<UUID> current = new HashSet<>();
+            for (Player viewer : viewers) {
+                current.add(viewer.getUniqueId());
             }
-            Set<Player> viewers = viewersOf(renderer.getBoard());
+            if (current.isEmpty()) {
+                previousViewers.remove(board);
+            } else {
+                previousViewers.put(board, current);
+            }
+            if (!changed) {
+                viewers.removeIf(player -> previous.contains(player.getUniqueId()));
+            }
             if (viewers.isEmpty()) {
                 continue;
             }
-            for (int id : renderer.getBoard().getMapIds()) {
+            byte[] frame = usePacketEvents ? renderer.getFrame() : null;
+            List<Integer> mapIds = board.getMapIds();
+            for (int i = 0; i < mapIds.size(); i++) {
+                int id = mapIds.get(i);
                 MapView view = Bukkit.getMap(id);
                 if (view == null) {
                     continue;
                 }
-                for (Player player : viewers) {
-                    player.sendMap(view);
+                if (usePacketEvents) {
+                    byte[] tile = AdBoardFrame.copyTile(frame, renderer.getStride(),
+                            i % board.getWidth(), i / board.getWidth());
+                    AdBoardPacketSender.send(view, tile, viewers);
+                } else {
+                    for (Player player : viewers) {
+                        player.sendMap(view);
+                    }
                 }
             }
         }
