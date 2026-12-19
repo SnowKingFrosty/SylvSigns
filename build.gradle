@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.sylvsigns'
-version = '1.2.6'
+version = '1.2.7'
 description = 'A PaperMC plugin for creating styled signs'
 java.sourceCompatibility = JavaVersion.VERSION_21
 

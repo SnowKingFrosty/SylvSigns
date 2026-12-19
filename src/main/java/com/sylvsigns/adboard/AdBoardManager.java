@@ -27,8 +27,8 @@ public class AdBoardManager {
     public static final int MAX_DIMENSION = 500;
     public static final int DEFAULT_MAX_TILES = 256;
     private static final int MAX_RENDERABLE_TILES = Integer.MAX_VALUE / (AdBoardRenderer.TILE * AdBoardRenderer.TILE);
-    /** Ticks between slideshow updates (2 ticks = 10 frames/second during transitions). */
-    private static final long TICK_INTERVAL = 2L;
+    /** Update once per server tick (up to 20 frames/second during transitions). */
+    private static final long TICK_INTERVAL = 1L;
     private static final Set<String> IMAGE_EXTENSIONS = Set.of(".png", ".jpg", ".jpeg", ".gif", ".bmp");
 
     private final SylvSigns plugin;

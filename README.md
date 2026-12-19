@@ -330,7 +330,7 @@ Switch to another hotbar slot to walk around again; right-click (select) and lef
 **Playback**:
 - 0 images → blank board
 - 1 image → shown statically
-- 2+ images → each image is shown for its own display time, then scrolls upward while the next scrolls in from below (1.5 s transition, ~10 fps)
+- 2+ images → each image is shown for its own display time, then scrolls upward while the next scrolls in from below (1.5 s transition, up to 20 fps at 20 server ticks per second)
 - Every change is saved immediately and applied live to placed boards
 
 ### Other Ad Board Commands
@@ -485,7 +485,7 @@ Each element on a wayfinding board has:
 - Wayfinding maps support variable dimensions (10x10 to 500x500)
 - Editor uses map rendering with dynamic overlays
 - Ad boards are one map per block (default maximum 256, configurable); each image is scaled to fit the whole board, centred on black, and cached in map-palette form
-- Ad board slideshows run on a server task every 2 ticks; during a transition the plugin pushes map packets directly to players who can see the board's frames, so scrolling is smooth instead of limited to the item frame's 10-tick refresh
+- Ad board slideshows update every server tick; during a transition the plugin pushes map packets directly to players who can see the board's frames, so scrolling is smoother than the item frame's 10-tick refresh. Actual frame rate depends on server tick rate, and larger boards generate more traffic.
 - Ad board editor input and map updates use BKCommonLib's map display API; BKCommonLib is optional for other plugin features
 
 ## Workflow Examples
