@@ -98,16 +98,22 @@ class StyledSignTest {
     }
 
     @Test
-    void logoBorderHasSquareCornersAndPreservesTheSurroundingBackground() throws Exception {
+    void logoBorderHasRoundedCornersAndStraightSquareEdges() throws Exception {
         SylvSigns plugin = mock(SylvSigns.class);
         when(plugin.getDataFolder()).thenReturn(dataFolder.toFile());
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         BufferedImage image = new StyledSign("station", "", SignStyle.SNR, plugin).createSignTexture();
         for (int x : new int[] {292, 371}) {
             for (int y : new int[] {24, 103}) {
-                assertEquals(Color.WHITE.getRGB(), image.getRGB(x, y));
+                assertEquals(SignStyle.SNR.getBackgroundColorRGB(), image.getRGB(x, y));
             }
         }
+        assertEquals(Color.WHITE.getRGB(), image.getRGB(332, 24));
+        assertEquals(Color.WHITE.getRGB(), image.getRGB(332, 103));
+        assertEquals(Color.WHITE.getRGB(), image.getRGB(292, 64));
+        assertEquals(Color.WHITE.getRGB(), image.getRGB(371, 64));
+        assertEquals(Color.WHITE.getRGB(), image.getRGB(296, 28));
+        assertEquals(Color.WHITE.getRGB(), image.getRGB(367, 99));
         assertEquals(SignStyle.SNR.getBackgroundColorRGB(), image.getRGB(291, 24));
         assertEquals(SignStyle.SNR.getBackgroundColorRGB(), image.getRGB(372, 103));
     }
