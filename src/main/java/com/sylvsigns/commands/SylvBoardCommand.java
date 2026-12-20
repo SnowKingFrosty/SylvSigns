@@ -112,10 +112,9 @@ public class SylvBoardCommand implements CommandExecutor {
 
         try {
             StyledSign styledSign = new StyledSign(signName, text, style, plugin);
-            MapView mapView = styledSign.create(player);
-            giveMapToPlayer(player, mapView, signName);
+            giveItem(player, styledSign.create(player));
             player.sendMessage("§a✓ Sign '" + signName + "' created successfully!");
-            player.sendMessage("§eRight-click a block to place the map!");
+            player.sendMessage("§eRight-click the leftmost block face to place all three station sign maps.");
         } catch (Exception e) {
             player.sendMessage("§c✗ Error creating sign: " + e.getMessage());
             plugin.getLogger().severe("Error creating sign: " + e.getMessage());

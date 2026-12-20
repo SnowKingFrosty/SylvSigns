@@ -2,16 +2,16 @@ package com.sylvsigns.signs;
 
 import com.sylvsigns.SylvSigns;
 import com.sylvsigns.utils.ImageUtils;
-import org.bukkit.Location;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.block.Block;
-import org.bukkit.block.Sign;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Directional;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapCanvas;
 import org.bukkit.map.MapRenderer;
 import org.bukkit.map.MapView;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -19,10 +19,10 @@ import java.io.File;
 
 public class StyledSign {
 
-    private static final int SIGN_WIDTH = 42;      // Pixels per sign block
-    private static final int SIGN_HEIGHT = 32;     // Pixels per sign block
-    private static final int LOGO_SIZE = 20;
-    private static final int PADDING = 3;
+    public static final int TILE_SIZE = 128;
+    public static final int TILE_COUNT = 3;
+    private static final int LOGO_SIZE = 80;
+    private static final int PADDING = 12;
 
     private final String signName;
     private final String text;
@@ -36,114 +36,55 @@ public class StyledSign {
         this.plugin = plugin;
     }
 
-    public MapView create(Player player) throws Exception {
-        Location location = player.getLocation();
-        
-        // Get the direction the player is facing
-        float yaw = location.getYaw();
-        BlockFace facing = yawToBlockFace(yaw);
-        
-        // Calculate start location for 3-block wide sign
-        Location startLoc = getStartLocation(location, facing);
-        
-        // Create the full image for the 3-block sign
-        BufferedImage fullSignImage = createSignTexture();
-        
-        // Create a single map view for the entire sign
-        MapView mapView = createMapViewForSign(fullSignImage);
-        
-        // Create 3 sign blocks, each showing a portion of the full image
-        for (int i = 0; i < 3; i++) {
-            Location signLoc = startLoc.clone();
-            
-            // Offset based on facing direction
-            if (facing == BlockFace.NORTH || facing == BlockFace.SOUTH) {
-                signLoc.add(i, 0, 0);
-            } else {
-                signLoc.add(0, 0, i);
+    public ItemStack create(Player player) throws Exception {
+        BufferedImage image = createSignTexture();
+        int[] mapIds = new int[TILE_COUNT];
+        MapView first = null;
+        for (int tile = 0; tile < TILE_COUNT; tile++) {
+            MapView view = createMapViewForSign(player,
+                    image.getSubimage(tile * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE));
+            mapIds[tile] = view.getId();
+            if (first == null) {
+                first = view;
             }
-            
-            // Clear the block and place sign
-            Block block = signLoc.getBlock();
-            block.setType(Material.OAK_SIGN);
-            
-            // Set sign facing direction
-            Sign sign = (Sign) block.getState();
-            if (sign.getBlockData() instanceof Directional directional) {
-                directional.setFacing(facing);
-                sign.setBlockData(directional);
-            }
-            
-            sign.update();
         }
-        
-        player.sendMessage("§a✓ Sign '" + signName + "' created with 3 blocks wide display!");
-        return mapView;
+        ItemStack item = new ItemStack(Material.FILLED_MAP);
+        MapMeta meta = (MapMeta) item.getItemMeta();
+        meta.setMapView(first);
+        meta.setDisplayName(signName);
+        meta.getPersistentDataContainer().set(placementKey(plugin), PersistentDataType.INTEGER_ARRAY, mapIds);
+        item.setItemMeta(meta);
+        return item;
     }
 
-    private Location getStartLocation(Location location, BlockFace facing) {
-        Location start = location.clone();
-        start.add(0, 1, 0); // Place sign above player's eye level
-        
-        // Adjust start position based on facing direction
-        if (facing == BlockFace.NORTH) {
-            start.add(-1, 0, 0);
-        } else if (facing == BlockFace.SOUTH) {
-            start.add(1, 0, 0);
-        } else if (facing == BlockFace.EAST) {
-            start.add(0, 0, -1);
-        } else if (facing == BlockFace.WEST) {
-            start.add(0, 0, 1);
-        }
-        
-        return start;
+    public static NamespacedKey placementKey(SylvSigns plugin) {
+        return new NamespacedKey(plugin, "station-sign-maps");
     }
 
-    private BlockFace yawToBlockFace(float yaw) {
-        // Normalize yaw to 0-360
-        float normalizedYaw = (yaw % 360 + 360) % 360;
-        
-        if (normalizedYaw >= 315 || normalizedYaw < 45) return BlockFace.SOUTH;
-        if (normalizedYaw >= 45 && normalizedYaw < 135) return BlockFace.WEST;
-        if (normalizedYaw >= 135 && normalizedYaw < 225) return BlockFace.NORTH;
-        return BlockFace.EAST;
-    }
-
-    private BufferedImage createSignTexture() throws Exception {
-        int totalWidth = SIGN_WIDTH * 3;
-        int height = SIGN_HEIGHT;
+    BufferedImage createSignTexture() throws Exception {
+        int totalWidth = TILE_SIZE * TILE_COUNT;
+        int height = TILE_SIZE;
         
         BufferedImage image = new BufferedImage(totalWidth, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = image.createGraphics();
 
-        // Anti-aliasing
-        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-
-        // Draw background
-        g2d.setColor(style.getBackgroundColor());
-        g2d.fillRect(0, 0, totalWidth, height);
-
-        // Draw logo in top right corner
-        drawLogo(g2d, totalWidth, height);
-
-        // Draw text across all blocks
-        drawText(g2d, totalWidth, height);
-
-        g2d.dispose();
+        try {
+            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2d.setColor(style.getBackgroundColor());
+            g2d.fillRect(0, 0, totalWidth, height);
+            drawLogo(g2d, totalWidth, height);
+            drawText(g2d, totalWidth, height);
+        } finally {
+            g2d.dispose();
+        }
         return image;
     }
 
     private void drawText(Graphics2D g2d, int width, int height) {
-        // Set font to Bahnschrift if available
-        Font font = new Font(Font.SANS_SERIF, Font.BOLD, 12);
-        
-        try {
-            font = new Font("Bahnschrift", Font.BOLD, 12);
-        } catch (Exception e) {
-            plugin.getLogger().warning("Bahnschrift font not available, using default");
-        }
-
+        Font font = new Font("Bahnschrift", Font.BOLD, 48);
+        int availableWidth = width - LOGO_SIZE - PADDING * 3;
+        font = fitFont(g2d, text, font, availableWidth);
         g2d.setFont(font);
         g2d.setColor(Color.WHITE);
 
@@ -154,12 +95,20 @@ public class StyledSign {
         
         // Center text horizontally, accounting for logo
         int textWidth = fm.stringWidth(text);
-        int x = (width - textWidth - (LOGO_SIZE + PADDING * 2)) / 2;
-        
-        // Ensure text is not off-screen
-        x = Math.max(x, PADDING);
+        int x = PADDING + (availableWidth - textWidth) / 2;
         
         g2d.drawString(text, x, y);
+    }
+
+    static Font fitFont(Graphics2D graphics, String text, Font font, int availableWidth) {
+        while (graphics.getFontMetrics(font).stringWidth(text) > availableWidth && font.getSize2D() > 1) {
+            font = font.deriveFont(Math.max(1f, font.getSize2D() - 1f));
+        }
+        if (graphics.getFontMetrics(font).stringWidth(text) > availableWidth) {
+            font = font.deriveFont(java.awt.geom.AffineTransform.getScaleInstance(
+                    availableWidth / (double) graphics.getFontMetrics(font).stringWidth(text), 1));
+        }
+        return font;
     }
 
     private void drawLogo(Graphics2D g2d, int width, int height) throws Exception {
@@ -177,8 +126,9 @@ public class StyledSign {
             try {
                 BufferedImage logoImage = ImageUtils.loadImage(logoFile);
                 if (logoImage != null) {
-                    BufferedImage scaledLogo = ImageUtils.scaleImage(logoImage, LOGO_SIZE - 2, LOGO_SIZE - 2);
-                    g2d.drawImage(scaledLogo, circleX + 1, circleY + 1, null);
+                    BufferedImage scaledLogo = ImageUtils.scaleImagePreserveAspect(logoImage, LOGO_SIZE - 8, LOGO_SIZE - 8);
+                    g2d.drawImage(scaledLogo, circleX + (LOGO_SIZE - scaledLogo.getWidth()) / 2,
+                            circleY + (LOGO_SIZE - scaledLogo.getHeight()) / 2, null);
                 }
             } catch (Exception e) {
                 plugin.getLogger().warning("Could not load logo image: " + e.getMessage());
@@ -188,10 +138,11 @@ public class StyledSign {
         }
     }
 
-    private MapView createMapViewForSign(BufferedImage image) {
-        // Create a new map with the default world
-        MapView mapView = org.bukkit.Bukkit.createMap(org.bukkit.Bukkit.getWorlds().get(0));
-        mapView.getRenderers().clear();
+    private MapView createMapViewForSign(Player player, BufferedImage image) {
+        MapView mapView = Bukkit.createMap(player.getWorld());
+        mapView.getRenderers().forEach(mapView::removeRenderer);
+        mapView.setTrackingPosition(false);
+        mapView.setUnlimitedTracking(false);
 
         mapView.addRenderer(new MapRenderer() {
             @Override

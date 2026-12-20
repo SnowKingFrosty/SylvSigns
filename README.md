@@ -4,7 +4,7 @@ A PaperMC plugin that creates beautiful multi-block styled signs with custom fon
 
 ## Features
 
-- **Multi-block Signs**: Creates signs that are **3 blocks wide and 1 block tall**
+- **Multi-block Signs**: Station signs render at 384x128 pixels across **3 maps wide and 1 map tall**
 - **Two Style Themes**:
   - **SNR Style**: Blue background (#0066FF)
   - **Metro Style**: Black background (#000000)
@@ -74,6 +74,12 @@ The compiled plugin will be output to `build/libs/SylvSigns.jar`.
 ```
 
 After creating a sign, you'll receive a **map item** in your inventory.
+
+Creating a station sign does not place or replace any blocks at your position. Its single placement
+map represents all three tiles. Right-click the **leftmost supporting block face** to place the full
+sign extending right across three invisible item frames. All three tiles need solid backing and
+clear space in front; failed placement keeps the map item. Text is scaled to fit beside the logo
+without clipping, and each tile fills its 128x128 map.
 
 ### Get a Map
 
