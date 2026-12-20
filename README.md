@@ -81,6 +81,13 @@ sign extending right across three invisible item frames. All three tiles need so
 clear space in front; failed placement keeps the map item. Text is scaled to fit beside the logo
 without clipping, and each tile fills its 128x128 map. The logo has a rounded-square white border.
 
+Station signs are saved immediately in `plugins/SylvSigns/station-signs/`, including their name,
+text, style, three map IDs and a PNG snapshot of the artwork. Startup restores the renderers on
+those same map IDs, so placed frames and inventory maps keep their appearance through restarts,
+even if `logos/logo.png` changes or is removed. Keep this folder and your world's map/entity data
+when backing up the server. Signs created before station-sign persistence was added need to be
+recreated once because older versions did not save their definitions.
+
 ### Get a Map
 
 ```
@@ -97,6 +104,10 @@ without clipping, and each tile fills its 128x128 map. The logo has a rounded-sq
 ```
 
 This command gives you the map item for a previously created sign, allowing you to place it elsewhere.
+
+Station sign names are matched case-insensitively. `/sylvboard get` returns the complete three-tile
+placement map using saved map IDs, including after a restart. It does not create new maps.
+Creating a sign with an existing name is rejected; use `get` to obtain another placement item.
 
 ### Place a Map
 
@@ -417,6 +428,8 @@ plugins/SylvSigns/
 │   └── [image].png/.jpg/.gif/.bmp   # Images available to ad boards
 ├── adboards/
 │   └── [board-id].yml      # Saved ad boards (tiles, slides, timing, frames, glow)
+├── station-signs/
+│   └── [first-map-id].yml  # Station sign definitions, map IDs and artwork snapshots
 └── wayfinding/
     └── [board-name].dat    # Saved wayfinding boards
 ```

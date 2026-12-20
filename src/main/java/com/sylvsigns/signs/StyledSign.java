@@ -3,19 +3,18 @@ package com.sylvsigns.signs;
 import com.sylvsigns.SylvSigns;
 import com.sylvsigns.utils.ImageUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapCanvas;
 import org.bukkit.map.MapRenderer;
 import org.bukkit.map.MapView;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class StyledSign {
 
@@ -37,24 +36,17 @@ public class StyledSign {
     }
 
     public ItemStack create(Player player) throws Exception {
+        StationSignManager manager = plugin.getStationSignManager();
+        manager.ensureNameAvailable(signName);
         BufferedImage image = createSignTexture();
-        int[] mapIds = new int[TILE_COUNT];
-        MapView first = null;
+        List<MapView> maps = new ArrayList<>();
         for (int tile = 0; tile < TILE_COUNT; tile++) {
             MapView view = createMapViewForSign(player,
                     image.getSubimage(tile * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE));
-            mapIds[tile] = view.getId();
-            if (first == null) {
-                first = view;
-            }
+            maps.add(view);
         }
-        ItemStack item = new ItemStack(Material.FILLED_MAP);
-        MapMeta meta = (MapMeta) item.getItemMeta();
-        meta.setMapView(first);
-        meta.setDisplayName(signName);
-        meta.getPersistentDataContainer().set(placementKey(plugin), PersistentDataType.INTEGER_ARRAY, mapIds);
-        item.setItemMeta(meta);
-        return item;
+        manager.save(signName, text, style, image, maps);
+        return manager.placementItem(signName, maps);
     }
 
     public static NamespacedKey placementKey(SylvSigns plugin) {
@@ -139,6 +131,11 @@ public class StyledSign {
 
     private MapView createMapViewForSign(Player player, BufferedImage image) {
         MapView mapView = Bukkit.createMap(player.getWorld());
+        attachTexture(mapView, image);
+        return mapView;
+    }
+
+    static void attachTexture(MapView mapView, BufferedImage image) {
         mapView.getRenderers().forEach(mapView::removeRenderer);
         mapView.setTrackingPosition(false);
         mapView.setUnlimitedTracking(false);
@@ -149,7 +146,5 @@ public class StyledSign {
                 canvas.drawImage(0, 0, image);
             }
         });
-
-        return mapView;
     }
 }

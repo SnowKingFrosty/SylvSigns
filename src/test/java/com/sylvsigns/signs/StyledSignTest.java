@@ -35,6 +35,9 @@ class StyledSignTest {
         when(plugin.getName()).thenReturn("SylvSigns");
         when(plugin.getDataFolder()).thenReturn(dataFolder.toFile());
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
+        StationSignManager manager = new StationSignManager(plugin);
+        manager.loadAll();
+        when(plugin.getStationSignManager()).thenReturn(manager);
         World world = mock(World.class);
         Player player = mock(Player.class);
         when(player.getWorld()).thenReturn(world);

@@ -6,6 +6,7 @@ import com.sylvsigns.commands.SylvBoardCommand;
 import com.sylvsigns.listeners.MapPlacementListener;
 import com.sylvsigns.listeners.WayfindingMapEditorListener;
 import com.sylvsigns.wayfinding.WayfindingManager;
+import com.sylvsigns.signs.StationSignManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -16,6 +17,7 @@ public class SylvSigns extends JavaPlugin {
     private WayfindingManager wayfindingManager;
     private WayfindingMapEditorListener editorListener;
     private AdBoardManager adBoardManager;
+    private StationSignManager stationSignManager;
 
     @Override
     public void onEnable() {
@@ -46,7 +48,9 @@ public class SylvSigns extends JavaPlugin {
         editorListener = new WayfindingMapEditorListener(this);
         
         adBoardManager = new AdBoardManager(this);
+        stationSignManager = new StationSignManager(this);
         // Run next tick so all worlds and maps are available
+        getServer().getScheduler().runTask(this, stationSignManager::loadAll);
         getServer().getScheduler().runTask(this, () -> {
             adBoardManager.loadAll();
             adBoardManager.startTicker();
@@ -84,6 +88,10 @@ public class SylvSigns extends JavaPlugin {
 
     public AdBoardManager getAdBoardManager() {
         return adBoardManager;
+    }
+
+    public StationSignManager getStationSignManager() {
+        return stationSignManager;
     }
 
     public WayfindingMapEditorListener getEditorListener() {

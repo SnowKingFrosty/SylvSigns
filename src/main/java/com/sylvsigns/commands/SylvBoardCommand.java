@@ -132,15 +132,15 @@ public class SylvBoardCommand implements CommandExecutor {
 
         String mapName = args[1];
         try {
-            MapView mapView = org.bukkit.Bukkit.getMap(mapName.hashCode());
-            if (mapView == null) {
-                player.sendMessage("§cMap '" + mapName + "' not found!");
+            ItemStack placement = plugin.getStationSignManager().getPlacementItem(mapName);
+            if (placement == null) {
+                player.sendMessage("§cStation sign '" + mapName + "' not found!");
                 return true;
             }
 
-            giveMapToPlayer(player, mapView, mapName);
+            giveItem(player, placement);
             player.sendMessage("§a✓ You received map '" + mapName + "'!");
-            player.sendMessage("§eRight-click a block to place the map!");
+            player.sendMessage("§eRight-click the leftmost block face to place all three station sign maps.");
         } catch (Exception e) {
             player.sendMessage("§c✗ Error getting map: " + e.getMessage());
             plugin.getLogger().severe("Error getting map: " + e.getMessage());
