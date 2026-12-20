@@ -115,11 +115,10 @@ public class StyledSign {
         File logosFolder = new File(plugin.getDataFolder(), "logos");
         File logoFile = new File(logosFolder, "logo.png");
 
-        // Draw white circle background
         g2d.setColor(Color.WHITE);
-        int circleX = width - LOGO_SIZE - PADDING;
-        int circleY = (height - LOGO_SIZE) / 2;
-        g2d.fillOval(circleX, circleY, LOGO_SIZE, LOGO_SIZE);
+        int logoX = width - LOGO_SIZE - PADDING;
+        int logoY = (height - LOGO_SIZE) / 2;
+        g2d.fillRect(logoX, logoY, LOGO_SIZE, LOGO_SIZE);
 
         // Try to draw the logo image
         if (logoFile.exists()) {
@@ -127,8 +126,8 @@ public class StyledSign {
                 BufferedImage logoImage = ImageUtils.loadImage(logoFile);
                 if (logoImage != null) {
                     BufferedImage scaledLogo = ImageUtils.scaleImagePreserveAspect(logoImage, LOGO_SIZE - 8, LOGO_SIZE - 8);
-                    g2d.drawImage(scaledLogo, circleX + (LOGO_SIZE - scaledLogo.getWidth()) / 2,
-                            circleY + (LOGO_SIZE - scaledLogo.getHeight()) / 2, null);
+                    g2d.drawImage(scaledLogo, logoX + (LOGO_SIZE - scaledLogo.getWidth()) / 2,
+                            logoY + (LOGO_SIZE - scaledLogo.getHeight()) / 2, null);
                 }
             } catch (Exception e) {
                 plugin.getLogger().warning("Could not load logo image: " + e.getMessage());

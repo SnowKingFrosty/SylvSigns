@@ -79,7 +79,7 @@ Creating a station sign does not place or replace any blocks at your position. I
 map represents all three tiles. Right-click the **leftmost supporting block face** to place the full
 sign extending right across three invisible item frames. All three tiles need solid backing and
 clear space in front; failed placement keeps the map item. Text is scaled to fit beside the logo
-without clipping, and each tile fills its 128x128 map.
+without clipping, and each tile fills its 128x128 map. The logo has a square white border.
 
 ### Get a Map
 

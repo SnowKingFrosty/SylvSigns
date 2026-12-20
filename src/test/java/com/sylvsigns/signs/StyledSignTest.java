@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.awt.Font;
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -94,5 +95,20 @@ class StyledSignTest {
         } finally {
             graphics.dispose();
         }
+    }
+
+    @Test
+    void logoBorderHasSquareCornersAndPreservesTheSurroundingBackground() throws Exception {
+        SylvSigns plugin = mock(SylvSigns.class);
+        when(plugin.getDataFolder()).thenReturn(dataFolder.toFile());
+        when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
+        BufferedImage image = new StyledSign("station", "", SignStyle.SNR, plugin).createSignTexture();
+        for (int x : new int[] {292, 371}) {
+            for (int y : new int[] {24, 103}) {
+                assertEquals(Color.WHITE.getRGB(), image.getRGB(x, y));
+            }
+        }
+        assertEquals(SignStyle.SNR.getBackgroundColorRGB(), image.getRGB(291, 24));
+        assertEquals(SignStyle.SNR.getBackgroundColorRGB(), image.getRGB(372, 103));
     }
 }
